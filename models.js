@@ -97,6 +97,12 @@ export function disposeGroup(g) {
       o.material.dispose();
   });
 }
+const ledColors = {
+  led: [0xc32718, 0xff4831, 0xff2611],
+  whiteLed: [0xdce9e7, 0xf2fafc, 0xe5f5ff],
+  yellowLed: [0xeab70b, 0xffdf3a, 0xffc919],
+  limeLed: [0x95c522, 0xc1ef39, 0xacff1a],
+};
 export function model(type, absolutePins, { active = false, sw = false } = {}) {
   const g = new T.Group(),
     center = absolutePins.reduce(
@@ -408,7 +414,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
     cyl(5.2, 2.9, steel, x, y, 1.9);
     cyl(4.95, 0.21, graphite, x, y, 3.44);
     ring(4.97, 0.12, steel, x, y, 3.42);
-  } else if (type === "led" || type === "whiteLed") {
+  } else if (Object.hasOwn(ledColors, type)) {
     pins.forEach((p, i) =>
       wire([
         [...p, -2.1],
@@ -417,16 +423,11 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
       ]),
     );
     const clear = type === "whiteLed";
-    const lens = material(
-      clear ? 0xdce9e7 : active ? 0xff4831 : 0xc32718,
-      0.08,
-      0.16,
-    );
+    const [tint, lit, emission] = ledColors[type];
+    const lens = material(active ? lit : tint, 0.08, 0.16);
     lens.transparent = true;
     lens.opacity = clear ? (active ? 0.9 : 0.35) : 0.86;
-    lens.emissive.set(
-      active ? (clear ? 0xe5f5ff : 0xff2611) : clear ? 0x000000 : 0x220000,
-    );
+    lens.emissive.set(active ? emission : 0x000000);
     lens.emissiveIntensity = active ? 2 : 0.18;
     cyl(2.83, 0.7, lens, 0, 0, 1.95);
     cyl(2.5, 3.05, lens, 0, 0, 3.8);

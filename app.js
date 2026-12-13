@@ -52,7 +52,7 @@ for (const [id, i] of [
   ["close", "close"],
 ])
   $(id).innerHTML = icon(i);
-let doc = { name: examples[0][0], board: { ...examples[0][1] } },
+let doc = { name: "空の基板", board: {} },
   past = [],
   future = [],
   category = 0,
@@ -62,31 +62,13 @@ let doc = { name: examples[0][0], board: { ...examples[0][1] } },
   sim = false,
   stimulus = true,
   view;
-const storage = "energy-lab.board.v1";
-function read() {
-  try {
-    const data = JSON.parse(localStorage.getItem(storage));
-    if (!data || typeof data.name !== "string" || !data.board) return;
-    const board = {};
-    const entries = Object.entries(data.board).sort(
-      ([a], [b]) => Number(a === "CELL") - Number(b === "CELL"),
-    );
-    for (const [slot, type] of entries) {
-      if (!Object.hasOwn(parts, type) || !available(board, type).includes(slot))
-        return;
-      board[slot] = type;
-    }
-    doc = { name: data.name, board };
-  } catch {}
-}
-function save() {
-  try {
-    localStorage.setItem(storage, JSON.stringify(doc));
-    $("saved").innerHTML = icon("check") + "保存済み";
-  } catch {
-    $("saved").textContent = "保存できません";
-  }
-}
+// Remove drafts written by the previous version on shared devices.
+try {
+  localStorage.removeItem("energy-lab.board.v1");
+} catch {}
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});
 function commit(next) {
   past.push(doc);
   if (past.length > 75) past.shift();
@@ -98,7 +80,6 @@ function afterChange() {
   clearSelection();
   sim = false;
   notice("");
-  save();
   render();
 }
 function history(back) {
@@ -175,6 +156,130 @@ function place(slot) {
   board[slot] = placing;
   commit({ name: "自由設計", board });
 }
+// Capture on a stable surface so the hand follows mouse, pen and touch even
+// after leaving the palette or the canvas.
+let gesture = null,
+  suppressClick = false,
+  scrollFrame = 0;
+window.addEventListener(
+  "pointerdown",
+  () => {
+    if (!gesture) suppressClick = false;
+  },
+  true,
+);
+window.addEventListener(
+  "click",
+  (e) => {
+    if (suppressClick && e.detail) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      suppressClick = false;
+    }
+  },
+  true,
+);
+function trackPart(e, type, slot, owner) {
+  if (gesture || !e.isPrimary || e.button !== 0) return;
+  owner.setPointerCapture(e.pointerId);
+  gesture = {
+    id: e.pointerId,
+    owner,
+    type,
+    slot,
+    start: e,
+    last: e,
+    hand: null,
+    moved: false,
+  };
+}
+function edgeScroll() {
+  scrollFrame = 0;
+  if (!gesture?.hand || gesture.last.pointerType !== "touch") return;
+  const y = gesture.last.clientY;
+  const step = y < 55 ? -12 : y > innerHeight - 55 ? 12 : 0;
+  if (!step) return;
+  const before = scrollY;
+  window.scrollBy(0, step);
+  if (scrollY !== before) {
+    gesture.hand.move(gesture.last);
+    scrollFrame = requestAnimationFrame(edgeScroll);
+  }
+}
+window.addEventListener("pointermove", (e) => {
+  const g = gesture;
+  if (!g || e.pointerId !== g.id) return;
+  if (!g.moved) {
+    if (
+      Math.hypot(e.clientX - g.start.clientX, e.clientY - g.start.clientY) < 5
+    )
+      return;
+    g.moved = true;
+    suppressClick = true;
+    const ids = available(doc.board, g.type, g.slot);
+    if (!ids.length) {
+      notice(
+        g.type === "cell" && !doc.board.E1
+          ? "先に電池ホルダーを配置"
+          : "配置できる空き端子がありません",
+      );
+      return;
+    }
+    sim = false;
+    stopSound();
+    clearSelection();
+    notice("");
+    $("placement").hidden = true;
+    $("inspector").hidden = true;
+    $("simulation").hidden = true;
+    view.update(doc.board);
+    g.hand = view.lift(g.type, g.slot, ids, g.start);
+    document.body.classList.add("holding");
+  }
+  g.last = e;
+  if (g.hand) {
+    g.hand.move(e);
+    if (!scrollFrame && e.pointerType === "touch")
+      scrollFrame = requestAnimationFrame(edgeScroll);
+  }
+});
+function finishDrag(e) {
+  const g = gesture;
+  if (!g) return;
+  gesture = null;
+  cancelAnimationFrame(scrollFrame);
+  scrollFrame = 0;
+  if (g.owner.hasPointerCapture(g.id)) g.owner.releasePointerCapture(g.id);
+  if (!g.hand) {
+    if (e && !g.moved && g.slot) select(g.slot);
+    return;
+  }
+  const drop = e ? g.hand.move(e) : null;
+  g.hand.end();
+  document.body.classList.remove("holding");
+  if (
+    drop?.target &&
+    drop.target !== g.slot &&
+    available(doc.board, g.type, g.slot).includes(drop.target)
+  ) {
+    const board = { ...doc.board };
+    if (g.slot) delete board[g.slot];
+    board[drop.target] = g.type;
+    commit({ name: "自由設計", board });
+  } else if (drop?.outside && g.slot) {
+    commit({ name: "自由設計", board: removePart(doc.board, g.slot) });
+  } else render();
+}
+window.addEventListener("pointerup", (e) => {
+  if (gesture?.id === e.pointerId) finishDrag(e);
+});
+for (const name of ["pointercancel", "lostpointercapture"]) {
+  window.addEventListener(name, (e) => {
+    if (gesture?.id === e.pointerId) finishDrag(null);
+  });
+}
+window.addEventListener("blur", () => finishDrag(null));
+
 function categories() {
   const nav = $("categories");
   nav.replaceChildren();
@@ -185,7 +290,7 @@ function categories() {
       notice("");
       render();
     });
-    b.innerHTML = icon(["battery", "bulb", "switch"][i]) + name;
+    b.innerHTML = icon(["battery", "bulb", "switch", "parts"][i]) + name;
     b.setAttribute("aria-pressed", i === category);
     nav.append(b);
   });
@@ -193,50 +298,24 @@ function categories() {
 function catalog() {
   const panel = $("catalog");
   panel.replaceChildren();
-  for (const [type, [name, spec, cats]] of Object.entries(parts)) {
+  for (const [type, [name, cats]] of Object.entries(parts)) {
     if (!cats.includes(category)) continue;
     const b = btn("", () => choose(type));
     b.className = "part" + (placing === type ? " chosen" : "");
-    b.draggable = true;
+    b.onpointerdown = (e) => trackPart(e, type, null, b);
     b.setAttribute("aria-label", name + "を選択");
     b.innerHTML =
       '<img draggable="false" alt="" src="./assets/' +
       type +
       '.png"><span><strong>' +
       name +
-      "</strong><small>" +
-      spec +
-      '</small></span><i aria-hidden="true">' +
+      '</strong></span><i aria-hidden="true">' +
       (available(doc.board, type).length
         ? "＋"
         : Object.values(doc.board).includes(type)
           ? "✓"
           : "—") +
       "</i>";
-    // Preserve the drag source DOM node until the native drop completes.
-    b.ondragstart = (e) => {
-      e.dataTransfer.setData("text/plain", type);
-      e.dataTransfer.effectAllowed = "copy";
-      sim = false;
-      clearSelection();
-      notice("");
-      const ids = available(doc.board, type);
-      if (!ids.length) {
-        e.preventDefault();
-        choose(type);
-        return;
-      }
-      placing = type;
-      changeView("表面");
-      view.markSlots(ids, place);
-      updateSelection();
-    };
-    b.ondragend = () => {
-      if (placing) {
-        clearSelection();
-        render();
-      }
-    };
     panel.append(b);
   }
 }
@@ -402,13 +481,6 @@ $("fit").onclick = () => {
   view.reset();
   viewButtons("3D");
 };
-$("stage").ondragover = (e) => {
-  if (placing) e.preventDefault();
-};
-$("stage").ondrop = (e) => {
-  e.preventDefault();
-  if (placing) view.nearest(e, available(doc.board, placing, source));
-};
 const modal = $("modal");
 $("problems").onclick = () => modal.showModal();
 $("close").onclick = () => modal.close();
@@ -431,6 +503,13 @@ examples.forEach(([name, board], i) => {
 });
 document.addEventListener("keydown", (e) => {
   if (!view || modal.open) return;
+  if (gesture) {
+    if (e.key === "Escape") {
+      finishDrag(null);
+      e.preventDefault();
+    }
+    return;
+  }
   if (e.key === "Escape") select(null);
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
@@ -447,10 +526,15 @@ try {
   view = await createView($("stage"), data, (event, value) => {
     if (event === "view") viewButtons(value);
     if (event === "zoom") $("zoom").textContent = Math.round(value * 100) + "%";
+    if (event === "partdown")
+      trackPart(
+        value.event,
+        doc.board[value.slot],
+        value.slot,
+        value.event.currentTarget,
+      );
     if (event === "select" && !placing) select(value);
   });
-  read();
-  save();
   render();
   $("loading").hidden = true;
   document.querySelector("main").inert = false;

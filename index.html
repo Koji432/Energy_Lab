@@ -6,18 +6,24 @@
     <meta name="theme-color" content="#f7f8f5" />
     <title>基板設計 · ジブン回路キット</title>
     <link rel="icon" href="./assets/icon.svg" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=2" />
     <script type="importmap">
-      { "imports": { "three": "./vendor/three.module.min.js" } }
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js",
+          "./scene.js": "./scene.js?v=2",
+          "./models.js": "./models.js?v=2",
+          "./hand.js": "./hand.js?v=2",
+          "./circuit.js": "./circuit.js?v=2"
+        }
+      }
     </script>
   </head>
   <body>
     <header class="mast">
-      <div class="brand"><img src="./assets/icon.svg" alt="" />Energy Lab</div>
-      <i class="divide"></i><span class="kit">ジブン回路キット</span>
+      <span class="kit">ジブン回路キット</span>
       <div class="spacer"></div>
-      <span id="saved"></span
-      ><button
+      <button
         class="square"
         id="undo"
         aria-label="元に戻す"
@@ -53,7 +59,11 @@
               <i data-icon="play"></i><span>動作確認</span>
             </button>
           </div>
-          <div class="stage" id="stage" aria-label="3D基板。ドラッグで回転">
+          <div
+            class="stage"
+            id="stage"
+            aria-label="3D基板。背景をドラッグで回転"
+          >
             <div class="view-tabs" aria-label="基板の視点">
               <button data-view="3D" aria-pressed="true">
                 <i data-icon="cube"></i>3D</button
@@ -79,14 +89,14 @@
           <footer class="bench-foot">
             <span><i data-icon="layers"></i>配置部品 <b id="count">0</b></span
             ><span class="gesture"
-              ><i data-icon="orbit"></i>ドラッグで回転</span
+              ><i data-icon="orbit"></i>背景をドラッグで回転</span
             >
           </footer>
         </section>
         <aside>
           <div class="library-head">
             <i data-icon="parts"></i>
-            <h2>部品ライブラリ</h2>
+            <h2>部品</h2>
           </div>
           <nav id="categories" aria-label="部品の分類"></nav>
           <div id="catalog"></div>
@@ -106,6 +116,6 @@
       <div id="examples"></div>
     </dialog>
     <noscript>JavaScriptを有効にしてください。</noscript>
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=2"></script>
   </body>
 </html>

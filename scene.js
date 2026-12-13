@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { model, disposeGroup } from "./models.js";
+import { liftPart } from "./hand.js";
 import { footprints } from "./circuit.js";
 
 function lighting(scene, renderer) {
@@ -268,6 +269,11 @@ export async function createView(host, data, onPointer) {
   let drag = null;
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
+    const slot = hit(e);
+    if (slot && !markers.length) {
+      onPointer("partdown", { slot, event: e });
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     drag = {
       x: e.clientX,
@@ -308,31 +314,24 @@ export async function createView(host, data, onPointer) {
     },
     { passive: false },
   );
-  function nearest(e, ids) {
-    let closest = null,
-      dist = Infinity;
-    for (const m of markers) {
-      if (
-        !ids.includes(m.el.textContent) &&
-        !(ids.includes("CELL") && m.el.textContent === "E1")
-      )
-        continue;
-      const r = m.el.getBoundingClientRect(),
-        h = host.getBoundingClientRect();
-      const d = Math.min(
-        Math.hypot(
-          e.clientX - r.left - r.width / 2,
-          e.clientY - r.top - r.height / 2,
-        ),
-        Math.hypot(e.clientX - h.left - m.x, e.clientY - h.top - m.y),
-      );
-      if (d < dist) {
-        dist = d;
-        closest = m.el;
-      }
+  function lift(type, source, ids, start) {
+    const normal = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+    if (normal.z < 0.35) {
+      setView("表面");
+      onPointer("view", "表面");
     }
-    if (dist < 40) closest?.click();
-    return dist < 40;
+    return liftPart({
+      root,
+      camera,
+      host,
+      components,
+      slots,
+      type,
+      source,
+      ids,
+      start,
+      redraw: invalidate,
+    });
   }
   new ResizeObserver(resize).observe(host);
   setView("3D");
@@ -341,7 +340,7 @@ export async function createView(host, data, onPointer) {
     update,
     setView,
     markSlots,
-    nearest,
+    lift,
     zoomBy: (d) => setZoom(zoom + d),
     reset: () => {
       setZoom(1);
