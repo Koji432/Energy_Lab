@@ -220,6 +220,8 @@ export async function createView(host, data, onPointer) {
       markerLayer.append(el);
       markers.push({ el, point: v, line });
     }
+    camera.updateMatrixWorld();
+    align();
     invalidate();
   }
   function setView(next) {
