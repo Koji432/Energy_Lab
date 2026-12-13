@@ -1,0 +1,461 @@
+import { createView } from "./scene.js";
+import {
+  groups,
+  parts,
+  names,
+  examples,
+  available,
+  removePart,
+  evaluate,
+} from "./circuit.js";
+const $ = (id) => document.getElementById(id);
+const paths = {
+  board:
+    '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h3m2 0h3v5h5M6 15h2"/>',
+  book: '<path d="M3 5c4-1 6 0 9 2 3-2 6-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2zM12 7v14"/>',
+  circuit:
+    '<path d="M3 8h7l4 8h7M3 16h5m8-8h5"/><circle cx="3" cy="8" r="1"/><circle cx="21" cy="16" r="1"/>',
+  play: '<path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  parts:
+    '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M8 9h8v6H8z"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+  orbit:
+    '<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2"/>',
+  cube: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
+  undo: '<path d="m9 4-6 6 6 5M4 10h10c7 0 8 9 2 10"/>',
+  redo: '<path d="m15 4 6 6-6 5m5-5H10c-7 0-8 9-2 10"/>',
+  fit: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  battery:
+    '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4M5 12h4m-2-2v4"/>',
+  bulb: '<path d="M8 16c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7zM9 19h6m-5 3h4"/>',
+  switch:
+    '<path d="m5 15 12-9"/><circle cx="4" cy="16" r="2"/><circle cx="20" cy="16" r="2"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  arrow: '<path d="m9 5 7 7-7 7"/>',
+  touch:
+    '<path d="M8 13V6a2 2 0 1 1 4 0v5l4-1 4 2-1 8H9l-5-6a2 2 0 0 1 3-2l1 1z"/>',
+  music:
+    '<path d="M9 17V6l11-3v11M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+};
+const icon = (id) =>
+  '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[id] + "</svg>";
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((i) => (i.innerHTML = icon(i.dataset.icon)));
+for (const [id, i] of [
+  ["undo", "undo"],
+  ["redo", "redo"],
+  ["fit", "fit"],
+  ["close", "close"],
+])
+  $(id).innerHTML = icon(i);
+let doc = { name: examples[0][0], board: { ...examples[0][1] } },
+  past = [],
+  future = [],
+  category = 0,
+  placing = null,
+  selected = null,
+  source = null,
+  sim = false,
+  stimulus = true,
+  view;
+const storage = "energy-lab.board.v1";
+function read() {
+  try {
+    const data = JSON.parse(localStorage.getItem(storage));
+    if (!data || typeof data.name !== "string" || !data.board) return;
+    const board = {};
+    const entries = Object.entries(data.board).sort(
+      ([a], [b]) => Number(a === "CELL") - Number(b === "CELL"),
+    );
+    for (const [slot, type] of entries) {
+      if (!Object.hasOwn(parts, type) || !available(board, type).includes(slot))
+        return;
+      board[slot] = type;
+    }
+    doc = { name: data.name, board };
+  } catch {}
+}
+function save() {
+  try {
+    localStorage.setItem(storage, JSON.stringify(doc));
+    $("saved").innerHTML = icon("check") + "保存済み";
+  } catch {
+    $("saved").textContent = "保存できません";
+  }
+}
+function commit(next) {
+  past.push(doc);
+  if (past.length > 75) past.shift();
+  future = [];
+  doc = next;
+  afterChange();
+}
+function afterChange() {
+  clearSelection();
+  sim = false;
+  notice("");
+  save();
+  render();
+}
+function history(back) {
+  const from = back ? past : future,
+    to = back ? future : past;
+  if (!from.length) return;
+  to.push(doc);
+  doc = from.pop();
+  afterChange();
+}
+$("undo").onclick = () => history(true);
+$("redo").onclick = () => history(false);
+const btn = (text, fn) => {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.onclick = fn;
+  return b;
+};
+function notice(msg) {
+  $("hint").textContent = msg;
+  $("hint").hidden = !msg;
+}
+function clearSelection() {
+  placing = null;
+  selected = null;
+  source = null;
+  view?.markSlots([], place);
+}
+function changeView(name) {
+  view.setView(name);
+  viewButtons(name);
+}
+function viewButtons(name) {
+  document
+    .querySelectorAll("[data-view]")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === name));
+}
+function select(slot) {
+  sim = false;
+  clearSelection();
+  selected = slot;
+  notice("");
+  render();
+}
+function choose(type, from = null) {
+  sim = false;
+  clearSelection();
+  notice("");
+  const ids = available(doc.board, type, from);
+  if (!ids.length) {
+    const slots = Object.keys(doc.board).filter((k) => doc.board[k] === type);
+    if (slots.length) {
+      selected = slots[0];
+      render();
+      return;
+    }
+    notice(
+      type === "cell"
+        ? "先に電池ホルダーを配置"
+        : "配置できる空き端子がありません",
+    );
+    render();
+    return;
+  }
+  placing = type;
+  source = from;
+  changeView("表面");
+  render();
+}
+function place(slot) {
+  if (!placing || !available(doc.board, placing, source).includes(slot)) return;
+  const board = { ...doc.board };
+  if (source) delete board[source];
+  board[slot] = placing;
+  commit({ name: "自由設計", board });
+}
+function categories() {
+  const nav = $("categories");
+  nav.replaceChildren();
+  groups.forEach((name, i) => {
+    const b = btn("", () => {
+      category = i;
+      clearSelection();
+      notice("");
+      render();
+    });
+    b.innerHTML = icon(["battery", "bulb", "switch"][i]) + name;
+    b.setAttribute("aria-pressed", i === category);
+    nav.append(b);
+  });
+}
+function catalog() {
+  const panel = $("catalog");
+  panel.replaceChildren();
+  for (const [type, [name, spec, cats]] of Object.entries(parts)) {
+    if (!cats.includes(category)) continue;
+    const b = btn("", () => choose(type));
+    b.className = "part" + (placing === type ? " chosen" : "");
+    b.draggable = true;
+    b.setAttribute("aria-label", name + "を選択");
+    b.innerHTML =
+      '<img draggable="false" alt="" src="./assets/' +
+      type +
+      '.png"><span><strong>' +
+      name +
+      "</strong><small>" +
+      spec +
+      '</small></span><i aria-hidden="true">' +
+      (available(doc.board, type).length
+        ? "＋"
+        : Object.values(doc.board).includes(type)
+          ? "✓"
+          : "—") +
+      "</i>";
+    // Preserve the drag source DOM node until the native drop completes.
+    b.ondragstart = (e) => {
+      e.dataTransfer.setData("text/plain", type);
+      e.dataTransfer.effectAllowed = "copy";
+      sim = false;
+      clearSelection();
+      notice("");
+      const ids = available(doc.board, type);
+      if (!ids.length) {
+        e.preventDefault();
+        choose(type);
+        return;
+      }
+      placing = type;
+      changeView("表面");
+      view.markSlots(ids, place);
+      updateSelection();
+    };
+    b.ondragend = () => {
+      if (placing) {
+        clearSelection();
+        render();
+      }
+    };
+    panel.append(b);
+  }
+}
+function updateSelection() {
+  const inspector = $("inspector"),
+    placement = $("placement");
+  inspector.replaceChildren();
+  placement.replaceChildren();
+  inspector.hidden = !selected;
+  placement.hidden = !placing;
+  if (placing) {
+    const ids = available(doc.board, placing, source);
+    placement.append(document.createTextNode(names[placing] + "の配置先"));
+    const list = document.createElement("div");
+    ids.forEach((id) =>
+      list.append(btn(id === "CELL" ? "E1" : id, () => place(id))),
+    );
+    list.append(btn("取消", () => select(null)));
+    placement.append(list);
+    view.markSlots(ids, place);
+  }
+  if (selected) {
+    const type = doc.board[selected];
+    const label = document.createElement("strong");
+    label.textContent =
+      names[type] + " · " + (selected === "CELL" ? "E1" : selected);
+    inspector.append(label);
+    if (available(doc.board, type, selected).some((s) => s !== selected))
+      inspector.append(btn("移動", () => choose(type, selected)));
+    inspector.append(
+      btn("外す", () =>
+        commit({ name: "自由設計", board: removePart(doc.board, selected) }),
+      ),
+      btn("閉じる", () => select(null)),
+    );
+  }
+}
+function render() {
+  $("project").textContent = doc.name;
+  $("undo").disabled = !past.length;
+  $("redo").disabled = !future.length;
+  const entries = Object.entries(doc.board);
+  $("count").textContent = $("installedCount").textContent = entries.length;
+  $("installedList").replaceChildren(
+    ...entries.map(([slot, type]) =>
+      btn((slot === "CELL" ? "E1" : slot) + " · " + names[type], () =>
+        select(slot),
+      ),
+    ),
+  );
+  categories();
+  catalog();
+  updateSelection();
+  const result = sim ? evaluate(doc.board, stimulus) : null;
+  view.update(doc.board, result?.on ? result.loads : [], sim);
+  $("run").innerHTML =
+    icon(sim ? "stop" : "play") +
+    "<span>" +
+    (sim ? "停止" : "動作確認") +
+    "</span>";
+  $("run").setAttribute("aria-pressed", sim);
+  const bar = $("simulation");
+  bar.replaceChildren();
+  bar.hidden = !sim;
+  if (sim) {
+    const stimuli = {
+      light: ["暗い", "明るい"],
+      touch: ["離す", "触れる"],
+      reed: ["磁石を離す", "磁石を近づける"],
+      tilt: ["戻す", "傾ける"],
+    };
+    const states = [];
+    if (result.loads.some((s) => s.startsWith("LED")))
+      states.push(result.on ? "点灯" : "消灯");
+    if (result.loads.includes("SP")) states.push(result.on ? "発音中" : "消音");
+    if (result.loads.includes("M"))
+      states.push(result.on ? "振動中" : "停止中");
+    const value = states.join("・");
+    bar.append(document.createTextNode("動作確認　·　" + value));
+    const buttons = document.createElement("div");
+    for (const val of [false, true]) {
+      const b = btn(stimuli[result.sensor][Number(val)], () => {
+        stimulus = val;
+        render();
+        sound();
+      });
+      b.setAttribute("aria-pressed", val === stimulus);
+      buttons.append(b);
+    }
+    bar.append(buttons);
+  }
+  if (!sim) stopSound();
+}
+let audio, tone, timer;
+function stopSound() {
+  clearInterval(timer);
+  timer = null;
+  if (tone) {
+    try {
+      tone.stop();
+    } catch {}
+    tone = null;
+  }
+}
+function sound() {
+  stopSound();
+  const r = evaluate(doc.board, stimulus);
+  if (!sim || !r.on || !r.loads?.includes("SP")) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+    let step = 0;
+    const notes = [
+      659.25, 622.25, 659.25, 622.25, 659.25, 493.88, 587.33, 523.25, 440,
+    ];
+    const play = () => {
+      const osc = audio.createOscillator(),
+        level = audio.createGain(),
+        t = audio.currentTime;
+      osc.type = "triangle";
+      osc.frequency.value = notes[step++ % notes.length];
+      level.gain.setValueAtTime(0.035, t);
+      level.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      osc.connect(level).connect(audio.destination);
+      osc.start();
+      osc.stop(t + 0.2);
+      tone = osc;
+    };
+    play();
+    timer = setInterval(play, 235);
+  } catch {}
+}
+$("run").onclick = () => {
+  clearSelection();
+  notice("");
+  if (sim) {
+    sim = false;
+    render();
+    return;
+  }
+  const r = evaluate(doc.board, true);
+  if (r.issue) {
+    notice(r.issue);
+    render();
+    return;
+  }
+  sim = true;
+  stimulus = r.sensor === "light";
+  render();
+  sound();
+};
+document.querySelectorAll("[data-view]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      if (placing) select(null);
+      changeView(b.dataset.view);
+    }),
+);
+$("plus").onclick = () => view.zoomBy(0.15);
+$("minus").onclick = () => view.zoomBy(-0.15);
+$("fit").onclick = () => {
+  if (placing) select(null);
+  view.reset();
+  viewButtons("3D");
+};
+$("stage").ondragover = (e) => {
+  if (placing) e.preventDefault();
+};
+$("stage").ondrop = (e) => {
+  e.preventDefault();
+  if (placing) view.nearest(e, available(doc.board, placing, source));
+};
+const modal = $("modal");
+$("problems").onclick = () => modal.showModal();
+$("close").onclick = () => modal.close();
+$("design").onclick = () => {
+  modal.close();
+  select(null);
+};
+examples.forEach(([name, board], i) => {
+  const b = btn("", () => {
+    commit({ name, board: { ...board } });
+    view.reset();
+    viewButtons("3D");
+    modal.close();
+  });
+  b.innerHTML =
+    icon(["bulb", "touch", "music", "switch", "plus"][i]) +
+    name +
+    icon("arrow");
+  $("examples").append(b);
+});
+document.addEventListener("keydown", (e) => {
+  if (!view || modal.open) return;
+  if (e.key === "Escape") select(null);
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    history(!e.shiftKey);
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopSound();
+});
+try {
+  const res = await fetch("./assets/board.json");
+  if (!res.ok) throw Error();
+  const data = await res.json();
+  view = await createView($("stage"), data, (event, value) => {
+    if (event === "view") viewButtons(value);
+    if (event === "zoom") $("zoom").textContent = Math.round(value * 100) + "%";
+    if (event === "select" && !placing) select(value);
+  });
+  read();
+  save();
+  render();
+  $("loading").hidden = true;
+  document.querySelector("main").inert = false;
+} catch (err) {
+  $("loading").textContent =
+    "3D表示を開始できません。WebGLを有効にして再読み込みしてください。";
+  console.error(err);
+}

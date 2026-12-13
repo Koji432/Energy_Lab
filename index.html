@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f8f5" />
+    <title>基板設計 · ジブン回路キット</title>
+    <link rel="icon" href="./assets/icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand"><img src="./assets/icon.svg" alt="" />Energy Lab</div>
+      <i class="divide"></i><span class="kit">ジブン回路キット</span>
+      <div class="spacer"></div>
+      <span id="saved"></span
+      ><button
+        class="square"
+        id="undo"
+        aria-label="元に戻す"
+        title="元に戻す"
+        disabled
+      ></button
+      ><button
+        class="square"
+        id="redo"
+        aria-label="やり直す"
+        title="やり直す"
+        disabled
+      ></button>
+    </header>
+    <main inert>
+      <div class="page-head">
+        <h1>基板設計</h1>
+        <div class="mode">
+          <button id="problems"><i data-icon="book"></i>問題</button
+          ><button id="design" aria-pressed="true">
+            <i data-icon="circuit"></i>設計
+          </button>
+        </div>
+      </div>
+      <div class="layout">
+        <section class="workbench" aria-label="基板ワークスペース">
+          <div class="panel-head">
+            <div class="title-group">
+              <i class="doc-icon" data-icon="board"></i>
+              <h2 id="project">基板</h2>
+            </div>
+            <button id="run" class="primary">
+              <i data-icon="play"></i><span>動作確認</span>
+            </button>
+          </div>
+          <div class="stage" id="stage" aria-label="3D基板。ドラッグで回転">
+            <div class="view-tabs" aria-label="基板の視点">
+              <button data-view="3D" aria-pressed="true">
+                <i data-icon="cube"></i>3D</button
+              ><button data-view="表面">表面</button
+              ><button data-view="裏面">裏面</button>
+            </div>
+            <div id="hint" role="status" hidden></div>
+            <div id="loading">基板を読み込み中…</div>
+            <div id="inspector" hidden></div>
+            <div class="view-tools">
+              <button id="minus" title="縮小" aria-label="縮小">−</button
+              ><output id="zoom">100%</output
+              ><button id="plus" title="拡大" aria-label="拡大">＋</button
+              ><i></i
+              ><button
+                id="fit"
+                title="視点を戻す"
+                aria-label="視点を戻す"
+              ></button>
+            </div>
+          </div>
+          <div id="simulation" hidden></div>
+          <footer class="bench-foot">
+            <span><i data-icon="layers"></i>配置部品 <b id="count">0</b></span
+            ><span class="gesture"
+              ><i data-icon="orbit"></i>ドラッグで回転</span
+            >
+          </footer>
+        </section>
+        <aside>
+          <div class="library-head">
+            <i data-icon="parts"></i>
+            <h2>部品ライブラリ</h2>
+          </div>
+          <nav id="categories" aria-label="部品の分類"></nav>
+          <div id="catalog"></div>
+          <div id="placement" hidden></div>
+          <details id="installed">
+            <summary>配置済み部品 <b id="installedCount"></b></summary>
+            <div id="installedList"></div>
+          </details>
+        </aside>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="dialog-head">
+        <h2>設計する回路</h2>
+        <button class="square" id="close" aria-label="閉じる"></button>
+      </div>
+      <div id="examples"></div>
+    </dialog>
+    <noscript>JavaScriptを有効にしてください。</noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
