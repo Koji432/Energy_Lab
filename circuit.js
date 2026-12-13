@@ -47,8 +47,8 @@ export const examples = [
     { ...common, SENSOR2: "light", VR1: "trimmer", IC: "music", SP: "piezo" },
   ],
   [
-    "磁石を近づけると振動が止まる",
-    { ...common, SENSOR1: "reed", VR2: "trimmer", M: "motor" },
+    "磁石を近づけると音が出る",
+    { ...common, SENSOR2: "reed", VR1: "trimmer", IC: "music", SP: "piezo" },
   ],
   ["空の基板", {}],
 ];
