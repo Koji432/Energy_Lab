@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { model, disposeGroup } from "./models.js";
+import { createFlow } from "./flow.js";
 import { liftPart } from "./hand.js";
 import { footprints } from "./circuit.js";
 
@@ -125,6 +126,13 @@ export async function createView(host, data, onPointer) {
     requested = false,
     vibrating = null;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const flow = createFlow(host, ([x, y]) => {
+    const v = root.localToWorld(new T.Vector3(x, y, 0.2)).project(camera);
+    return [
+      (v.x * 0.5 + 0.5) * host.clientWidth,
+      (0.5 - v.y * 0.5) * host.clientHeight,
+    ];
+  });
   const draw = (now) => {
     requested = false;
     if (vibrating && !reduceMotion.matches) {
@@ -133,6 +141,7 @@ export async function createView(host, data, onPointer) {
     }
     renderer.render(scene, camera);
     align();
+    flow.draw();
   };
   const invalidate = () => {
     if (!requested) {
@@ -341,6 +350,7 @@ export async function createView(host, data, onPointer) {
     setView,
     markSlots,
     lift,
+    flow,
     zoomBy: (d) => setZoom(zoom + d),
     reset: () => {
       setZoom(1);

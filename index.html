@@ -3,41 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f5" />
-    <title>基板設計 · ジブン回路キット</title>
-    <link rel="icon" href="./assets/icon.svg" />
-    <link rel="stylesheet" href="./style.css?v=2" />
+    <meta name="theme-color" content="#f5f9ff" />
+    <title>基板設計</title>
+    <link rel="icon" href="./assets/icon.svg?v=3" />
+    <link rel="stylesheet" href="./style.css?v=3" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
-          "./scene.js": "./scene.js?v=2",
-          "./models.js": "./models.js?v=2",
-          "./hand.js": "./hand.js?v=2",
-          "./circuit.js": "./circuit.js?v=2"
+          "./scene.js": "./scene.js?v=3",
+          "./models.js": "./models.js?v=3",
+          "./hand.js": "./hand.js?v=3",
+          "./circuit.js": "./circuit.js?v=3"
         }
       }
     </script>
   </head>
   <body>
-    <header class="mast">
-      <span class="kit">ジブン回路キット</span>
-      <div class="spacer"></div>
-      <button
-        class="square"
-        id="undo"
-        aria-label="元に戻す"
-        title="元に戻す"
-        disabled
-      ></button
-      ><button
-        class="square"
-        id="redo"
-        aria-label="やり直す"
-        title="やり直す"
-        disabled
-      ></button>
-    </header>
     <main inert>
       <div class="page-head">
         <h1>基板設計</h1>
@@ -46,6 +28,22 @@
           ><button id="design" aria-pressed="true">
             <i data-icon="circuit"></i>設計
           </button>
+        </div>
+        <div class="history">
+          <button
+            class="square"
+            id="undo"
+            aria-label="元に戻す"
+            title="元に戻す"
+            disabled
+          ></button
+          ><button
+            class="square"
+            id="redo"
+            aria-label="やり直す"
+            title="やり直す"
+            disabled
+          ></button>
         </div>
       </div>
       <div class="layout">
@@ -85,7 +83,7 @@
               ></button>
             </div>
           </div>
-          <div id="simulation" hidden></div>
+          <div id="simulation" role="status" aria-live="polite" hidden></div>
           <footer class="bench-foot">
             <span><i data-icon="layers"></i>配置部品 <b id="count">0</b></span
             ><span class="gesture"
@@ -116,6 +114,6 @@
       <div id="examples"></div>
     </dialog>
     <noscript>JavaScriptを有効にしてください。</noscript>
-    <script type="module" src="./app.js?v=2"></script>
+    <script type="module" src="./app.js?v=3"></script>
   </body>
 </html>

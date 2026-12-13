@@ -20,8 +20,8 @@ export function liftPart({
   const guides = new T.Group();
   group.add(guides);
   const ring = new T.RingGeometry(0.58, 0.92, 24);
-  const base = new T.MeshBasicMaterial({ color: 0x60cfa2, side: T.DoubleSide }),
-    ready = new T.MeshBasicMaterial({ color: 0xf9e345, side: T.DoubleSide });
+  const base = new T.MeshBasicMaterial({ color: 0x3e9af2, side: T.DoubleSide }),
+    ready = new T.MeshBasicMaterial({ color: 0xd8f3ff, side: T.DoubleSide });
   const centers = new Map();
   for (const id of ids) {
     const pins = slots[id],

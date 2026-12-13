@@ -6,8 +6,8 @@ import {
   examples,
   available,
   removePart,
-  evaluate,
 } from "./circuit.js";
+import { createTester } from "./continuity.js";
 const $ = (id) => document.getElementById(id);
 const paths = {
   board:
@@ -34,8 +34,6 @@ const paths = {
     '<path d="m5 15 12-9"/><circle cx="4" cy="16" r="2"/><circle cx="20" cy="16" r="2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   arrow: '<path d="m9 5 7 7-7 7"/>',
-  touch:
-    '<path d="M8 13V6a2 2 0 1 1 4 0v5l4-1 4 2-1 8H9l-5-6a2 2 0 0 1 3-2l1 1z"/>',
   music:
     '<path d="M9 17V6l11-3v11M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
@@ -61,7 +59,10 @@ let doc = { name: "空の基板", board: {} },
   source = null,
   sim = false,
   stimulus = true,
-  view;
+  view,
+  testBoard,
+  inspection = null,
+  traced = false;
 // Remove drafts written by the previous version on shared devices.
 try {
   localStorage.removeItem("energy-lab.board.v1");
@@ -226,6 +227,7 @@ window.addEventListener("pointermove", (e) => {
       return;
     }
     sim = false;
+    view.flow.clear();
     stopSound();
     clearSelection();
     notice("");
@@ -290,7 +292,7 @@ function categories() {
       notice("");
       render();
     });
-    b.innerHTML = icon(["battery", "bulb", "switch", "parts"][i]) + name;
+    b.innerHTML = icon(["battery", "bulb", "switch"][i]) + name;
     b.setAttribute("aria-pressed", i === category);
     nav.append(b);
   });
@@ -369,8 +371,9 @@ function render() {
   categories();
   catalog();
   updateSelection();
-  const result = sim ? evaluate(doc.board, stimulus) : null;
-  view.update(doc.board, result?.on ? result.loads : [], sim);
+  const result = sim ? inspection : null;
+  if (!sim) view.flow.clear();
+  view.update(doc.board, traced && result?.on ? result.loads : [], sim);
   $("run").innerHTML =
     icon(sim ? "stop" : "play") +
     "<span>" +
@@ -383,7 +386,6 @@ function render() {
   if (sim) {
     const stimuli = {
       light: ["暗い", "明るい"],
-      touch: ["離す", "触れる"],
       reed: ["磁石を離す", "磁石を近づける"],
       tilt: ["戻す", "傾ける"],
     };
@@ -394,14 +396,33 @@ function render() {
     if (result.loads.includes("M"))
       states.push(result.on ? "振動中" : "停止中");
     const value = states.join("・");
-    bar.append(document.createTextNode("動作確認　·　" + value));
+    const status = !traced
+      ? "経路を確認中…"
+      : result.issue
+        ? "❌ " + result.issue
+        : result.on
+          ? "回路が一周しました　" + value
+          : "センサOFF　" + value;
+    bar.dataset.state = !traced
+      ? "checking"
+      : result.issue
+        ? "fail"
+        : result.on
+          ? "pass"
+          : "off";
+    const label = document.createElement("span");
+    if (traced && !result.issue && result.on) {
+      const circle = document.createElement("span");
+      circle.className = "verdict-ok";
+      circle.textContent = "○";
+      label.append(circle, "　");
+    }
+    label.append(status);
+    bar.append(label);
+    if (!result.sensor) return;
     const buttons = document.createElement("div");
     for (const val of [false, true]) {
-      const b = btn(stimuli[result.sensor][Number(val)], () => {
-        stimulus = val;
-        render();
-        sound();
-      });
+      const b = btn(stimuli[result.sensor][Number(val)], () => startTest(val));
       b.setAttribute("aria-pressed", val === stimulus);
       buttons.append(b);
     }
@@ -422,7 +443,7 @@ function stopSound() {
 }
 function sound() {
   stopSound();
-  const r = evaluate(doc.board, stimulus);
+  const r = inspection;
   if (!sim || !r.on || !r.loads?.includes("SP")) return;
   try {
     audio ??= new AudioContext();
@@ -456,17 +477,31 @@ $("run").onclick = () => {
     render();
     return;
   }
-  const r = evaluate(doc.board, true);
-  if (r.issue) {
-    notice(r.issue);
-    render();
-    return;
-  }
-  sim = true;
-  stimulus = r.sensor === "light";
-  render();
-  sound();
+  // Begin with the sensor condition that enables the transistor so a sound
+  // design can be traced all the way through its load when first tested.
+  startTest(!!doc.board.SENSOR2);
 };
+function startTest(value) {
+  stopSound();
+  stimulus = value;
+  sim = true;
+  traced = false;
+  const result = testBoard(doc.board, value);
+  inspection = result;
+  if (result.on && result.loads.includes("SP")) {
+    try {
+      audio ??= new AudioContext();
+      audio.resume().catch(() => {});
+    } catch {}
+  }
+  render();
+  view.flow.start(result, () => {
+    if (!sim || inspection !== result) return;
+    traced = true;
+    render();
+    sound();
+  });
+}
 document.querySelectorAll("[data-view]").forEach(
   (b) =>
     (b.onclick = () => {
@@ -496,9 +531,7 @@ examples.forEach(([name, board], i) => {
     modal.close();
   });
   b.innerHTML =
-    icon(["bulb", "touch", "music", "switch", "plus"][i]) +
-    name +
-    icon("arrow");
+    icon(["bulb", "music", "switch", "plus"][i]) + name + icon("arrow");
   $("examples").append(b);
 });
 document.addEventListener("keydown", (e) => {
@@ -523,6 +556,7 @@ try {
   const res = await fetch("./assets/board.json");
   if (!res.ok) throw Error();
   const data = await res.json();
+  testBoard = createTester(data.pins);
   view = await createView($("stage"), data, (event, value) => {
     if (event === "view") viewButtons(value);
     if (event === "zoom") $("zoom").textContent = Math.round(value * 100) + "%";

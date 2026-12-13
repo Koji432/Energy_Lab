@@ -297,28 +297,6 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
       pts.push([x, i % 2 ? yy : -yy, 4.94], [x, i % 2 ? -yy : yy, 4.94]);
     }
     wire(pts, 0.145, material(0x843322));
-  } else if (type === "touch") {
-    pins.forEach((p, i) => {
-      const x = i ? 4 : -4,
-        y = p[1];
-      wire(
-        [
-          [...p, -2.1],
-          [...p, 2],
-          [x, y + 1.5, 5],
-          [x, y + 5, 6],
-        ],
-        0.42,
-        white,
-      );
-      wire(
-        [
-          [x, y + 5, 6],
-          [x, y + 7.4, 6],
-        ],
-        0.21,
-      );
-    });
   } else if (type === "transistor" || type === "music") {
     const body = new T.Shape();
     body.moveTo(-2.38, -0.95);
