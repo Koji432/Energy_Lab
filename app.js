@@ -552,7 +552,7 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopSound();
 });
-try {
+export async function initialize() {
   const res = await fetch("./assets/board.json");
   if (!res.ok) throw Error();
   const data = await res.json();
@@ -570,10 +570,4 @@ try {
     if (event === "select" && !placing) select(value);
   });
   render();
-  $("loading").hidden = true;
-  document.querySelector("main").inert = false;
-} catch (err) {
-  $("loading").textContent =
-    "3D表示を開始できません。WebGLを有効にして再読み込みしてください。";
-  console.error(err);
 }

@@ -443,14 +443,6 @@ summary {
 #inspector strong {
   margin-right: 6px;
 }
-#loading {
-  position: absolute;
-  top: 46%;
-  width: 100%;
-  text-align: center;
-  color: #4f6480;
-  font-size: 13px;
-}
 #simulation {
   display: flex;
   align-items: center;
@@ -675,4 +667,71 @@ body.holding * {
   font-size: 1.35em;
   line-height: 1;
   vertical-align: -0.07em;
+}
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background-color: #f6faff;
+  background-image:
+    radial-gradient(ellipse at center, #ffffffde, transparent 66%),
+    radial-gradient(#c6daef 0.85px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
+}
+.intro-art {
+  width: min(92vw, 145svh, 570px);
+  text-align: center;
+}
+.intro-art picture,
+.intro-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.intro-art img {
+  filter: drop-shadow(0 12px 10px #244a7820);
+}
+.intro-activity {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 46px;
+  height: 3px;
+  margin: 15px auto 0;
+  background: #d7e7fa;
+  border-radius: 5px;
+}
+.intro-activity::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 100%;
+  background: #206bd0;
+  border-radius: inherit;
+  animation: intro-signal 1.15s ease-in-out infinite alternate;
+}
+@keyframes intro-signal {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(26px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-activity::before {
+    animation: none;
+    width: 100%;
+  }
+}
+#intro-error {
+  text-align: center;
+}
+#intro-error button {
+  padding: 8px 14px;
 }

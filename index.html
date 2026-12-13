@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f9ff" />
     <title>基板設計</title>
     <link rel="icon" href="./assets/icon.svg?v=3" />
-    <link rel="stylesheet" href="./style.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=5" />
     <script type="importmap">
       {
         "imports": {
@@ -20,6 +20,28 @@
     </script>
   </head>
   <body>
+    <div id="intro" role="status" aria-label="基板を読み込み中">
+      <div class="intro-art">
+        <picture>
+          <source
+            media="(prefers-reduced-motion: reduce)"
+            srcset="./assets/connect-still.webp"
+          />
+          <img
+            src="./assets/connect-intro.webp"
+            alt=""
+            width="640"
+            height="360"
+            fetchpriority="high"
+          />
+        </picture>
+        <span class="intro-activity" aria-hidden="true"></span>
+      </div>
+      <div id="intro-error" hidden>
+        <p>基板を読み込めませんでした。</p>
+        <button type="button">再読み込み</button>
+      </div>
+    </div>
     <main inert>
       <div class="page-head">
         <h1>基板設計</h1>
@@ -69,7 +91,6 @@
               ><button data-view="裏面">裏面</button>
             </div>
             <div id="hint" role="status" hidden></div>
-            <div id="loading">基板を読み込み中…</div>
             <div id="inspector" hidden></div>
             <div class="view-tools">
               <button id="minus" title="縮小" aria-label="縮小">−</button
@@ -113,7 +134,48 @@
       </div>
       <div id="examples"></div>
     </dialog>
-    <noscript>JavaScriptを有効にしてください。</noscript>
-    <script type="module" src="./app.js?v=3"></script>
+    <noscript
+      ><style>
+        #intro {
+          display: none;
+        }</style
+      >JavaScriptを有効にしてください。</noscript
+    >
+    <script type="module">
+      const intro = document.getElementById("intro");
+      const start = performance.now();
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      try {
+        const { initialize } = await import("./app.js?v=5");
+        await initialize();
+        if (!reduced.matches) {
+          // Only the remainder of the one-shot assembly is shown on a fast load.
+          const remaining = 1420 - (performance.now() - start);
+          if (remaining > 0)
+            await new Promise((resolve) => setTimeout(resolve, remaining));
+        }
+        document.querySelector("main").inert = false;
+        intro.style.pointerEvents = "none";
+        if (!reduced.matches && intro.animate) {
+          await intro.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 180,
+            fill: "forwards",
+          }).finished;
+        }
+        intro.remove();
+      } catch (error) {
+        intro.querySelector(".intro-art").hidden = true;
+        intro.setAttribute("role", "alert");
+        intro.removeAttribute("aria-label");
+        const fallback = document.getElementById("intro-error");
+        if (/WebGL/i.test(error.message)) {
+          fallback.querySelector("p").textContent =
+            "3D表示にはWebGLが必要です。ブラウザの設定を確認してください。";
+        }
+        fallback.querySelector("button").onclick = () => location.reload();
+        fallback.hidden = false;
+        console.error(error);
+      }
+    </script>
   </body>
 </html>
