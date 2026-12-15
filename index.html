@@ -4,17 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f5f9ff" />
-    <title>基板設計</title>
-    <link rel="icon" href="./assets/icon.svg?v=3" />
-    <link rel="stylesheet" href="./style.css?v=5" />
+    <title>設計支援アプリ</title>
+    <meta name="application-name" content="設計支援アプリ" />
+    <meta name="apple-mobile-web-app-title" content="設計支援アプリ" />
+    <link rel="icon" type="image/png" href="./assets/board-icon.png" />
+    <link rel="apple-touch-icon" href="./assets/board-icon.png" />
+    <link rel="stylesheet" href="./style.css?v=6" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
-          "./scene.js": "./scene.js?v=3",
-          "./models.js": "./models.js?v=3",
-          "./hand.js": "./hand.js?v=3",
-          "./circuit.js": "./circuit.js?v=4"
+          "./scene.js": "./scene.js?v=6",
+          "./models.js": "./models.js?v=6",
+          "./hand.js": "./hand.js?v=6",
+          "./sensors.js": "./sensors.js?v=6",
+          "./flow.js": "./flow.js?v=6",
+          "./continuity.js": "./continuity.js?v=6",
+          "./circuit.js": "./circuit.js?v=6"
         }
       }
     </script>
@@ -35,6 +41,20 @@
             fetchpriority="high"
           />
         </picture>
+        <div class="intro-label">
+          <svg viewBox="0 0 90 28" aria-hidden="true">
+            <g id="tracks">
+              <path d="M2 14h82M16 4h30l10 10M34 24h27l10-10" />
+              <circle cx="16" cy="4" r="2.4" />
+              <circle cx="34" cy="24" r="2.4" />
+              <circle cx="84" cy="14" r="2.4" />
+            </g>
+          </svg>
+          <span>Now Loading</span>
+          <svg viewBox="0 0 90 28" aria-hidden="true">
+            <use href="#tracks" />
+          </svg>
+        </div>
         <span class="intro-activity" aria-hidden="true"></span>
       </div>
       <div id="intro-error" hidden>
@@ -46,9 +66,9 @@
       <div class="page-head">
         <h1>基板設計</h1>
         <div class="mode">
-          <button id="problems"><i data-icon="book"></i>問題</button
+          <button id="problems"><i data-icon="book"></i>回路例</button
           ><button id="design" aria-pressed="true">
-            <i data-icon="circuit"></i>設計
+            <i data-icon="gear"></i>設計
           </button>
         </div>
         <div class="history">
@@ -106,8 +126,7 @@
           </div>
           <div id="simulation" role="status" aria-live="polite" hidden></div>
           <footer class="bench-foot">
-            <span><i data-icon="layers"></i>配置部品 <b id="count">0</b></span
-            ><span class="gesture"
+            <span class="gesture"
               ><i data-icon="orbit"></i>背景をドラッグで回転</span
             >
           </footer>
@@ -120,16 +139,12 @@
           <nav id="categories" aria-label="部品の分類"></nav>
           <div id="catalog"></div>
           <div id="placement" hidden></div>
-          <details id="installed">
-            <summary>配置済み部品 <b id="installedCount"></b></summary>
-            <div id="installedList"></div>
-          </details>
         </aside>
       </div>
     </main>
     <dialog id="modal">
       <div class="dialog-head">
-        <h2>設計する回路</h2>
+        <h2>回路例</h2>
         <button class="square" id="close" aria-label="閉じる"></button>
       </div>
       <div id="examples"></div>
@@ -146,7 +161,7 @@
       const start = performance.now();
       const reduced = matchMedia("(prefers-reduced-motion: reduce)");
       try {
-        const { initialize } = await import("./app.js?v=5");
+        const { initialize } = await import("./app.js?v=6");
         await initialize();
         if (!reduced.matches) {
           // Only the remainder of the one-shot assembly is shown on a fast load.

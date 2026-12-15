@@ -315,7 +315,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
       0,
       3.1,
     );
-    const angle = type === "transistor" ? (3 * Math.PI) / 4 : Math.PI / 2;
+    const angle = type === "transistor" ? (3 * Math.PI) / 4 : 0;
     pkg.rotation.z = angle;
     // Flat face towards the TR1 silkscreen diagonal. E-C-B pin order (front view).
     const order = type === "transistor" ? [2, 1, 0] : [1, 0, 2];
@@ -339,6 +339,39 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
     );
     tag.rotation.set(Math.PI / 2, 0, angle, "ZXY");
     tag.position.set(Math.sin(angle) * 0.98, -Math.cos(angle) * 0.98, 5.7);
+  } else if (type === "lead") {
+    if (Math.abs(pins[0][1] - pins[1][1]) < 7) {
+      // Short insulated jumper on the return track, beside the speaker.
+      pins.forEach((p) => leg(p, 1.2));
+      wire(
+        [
+          [...pins[0], 1.2],
+          [-0.4, 2, 1.6],
+          [-0.4, -2, 1.6],
+          [...pins[1], 1.2],
+        ],
+        0.54,
+        white,
+      );
+    } else {
+      // Two exposed contacts. The ends meet only while the sensor is closed.
+      pins.forEach((p, i) => {
+        const side = i === 0 ? 1 : -1;
+        const gap = active ? 0.23 : 1.85;
+        leg(p, 1.5);
+        const end = [-4, side * gap, 6];
+        const curve = new T.CatmullRomCurve3(
+          [
+            [...p, 1.2],
+            [p[0] - 0.65, p[1], 4],
+            [-2.6, side * (gap + 0.65), 5.7],
+            end,
+          ].map((q) => V(...q)),
+        );
+        add(new T.TubeGeometry(curve, 24, 0.55, 12, false), i ? blue : white);
+        wire([end, [-7, side * gap, 6]], 0.24, gold);
+      });
+    }
   } else if (type === "reed" || type === "tilt") {
     const tilt = type === "tilt";
     const z = tilt ? 3.6 : 5.4;
@@ -402,6 +435,11 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
     );
     const clear = type === "whiteLed";
     const [tint, lit, emission] = ledColors[type];
+    if (active) {
+      const glow = new T.PointLight(emission, 55, 14);
+      glow.position.z = 4.8;
+      g.add(glow);
+    }
     const lens = material(active ? lit : tint, 0.08, 0.16);
     lens.transparent = true;
     lens.opacity = clear ? (active ? 0.9 : 0.35) : 0.86;

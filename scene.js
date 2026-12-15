@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { model, disposeGroup } from "./models.js";
+import { sensorControls } from "./sensors.js";
 import { createFlow } from "./flow.js";
 import { liftPart } from "./hand.js";
 import { footprints } from "./circuit.js";
@@ -13,11 +14,12 @@ function lighting(scene, renderer) {
   scene.environmentIntensity = 0.72;
   room.dispose();
   pmrem.dispose();
-  scene.add(new T.HemisphereLight(0xfff9ed, 0xc2d3d1, 0.68));
+  const sky = new T.HemisphereLight(0xfff9ed, 0xc2d3d1, 0.68);
+  scene.add(sky);
   const light = new T.DirectionalLight(0xfff8e8, 1.4);
   light.position.set(-30, 55, 85);
   scene.add(light);
-  return light;
+  return { lamp: light, sky };
 }
 function boardMesh(data, textures) {
   const shape = new T.Shape();
@@ -92,9 +94,11 @@ export async function createView(host, data, onPointer) {
   const scene = new T.Scene(),
     root = new T.Group(),
     components = new T.Group();
-  scene.add(root);
+  const pivot = new T.Group();
+  scene.add(pivot);
+  pivot.add(root);
   root.add(components);
-  const lamp = lighting(scene, renderer);
+  const { lamp, sky } = lighting(scene, renderer);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048);
   Object.assign(lamp.shadow.camera, {
@@ -126,21 +130,39 @@ export async function createView(host, data, onPointer) {
     requested = false,
     vibrating = null;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const flow = createFlow(host, ([x, y]) => {
-    const v = root.localToWorld(new T.Vector3(x, y, 0.2)).project(camera);
+  const project = ([x, y, z = 0.2]) => {
+    const v = root.localToWorld(new T.Vector3(x, y, z)).project(camera);
     return [
       (v.x * 0.5 + 0.5) * host.clientWidth,
       (0.5 - v.y * 0.5) * host.clientHeight,
     ];
-  });
+  };
+  const flow = createFlow(host, project);
+  const controls = sensorControls(host, renderer.domElement, project, (value) =>
+    onPointer("stimulus", value),
+  );
+  let tiltTarget = 0,
+    tiltStart = 0,
+    tiltTime = 0;
   const draw = (now) => {
     requested = false;
+    if (pivot.rotation.x !== tiltTarget) {
+      const t = reduceMotion.matches
+        ? 1
+        : T.MathUtils.clamp((now - tiltTime) / 320, 0, 1);
+      pivot.rotation.x =
+        t === 1
+          ? tiltTarget
+          : T.MathUtils.lerp(tiltStart, tiltTarget, t * t * (3 - 2 * t));
+      if (t < 1) invalidate();
+    }
     if (vibrating && !reduceMotion.matches) {
       vibrating.rotation.z = 0.017 * Math.sin(now * 0.14);
       invalidate();
     }
     renderer.render(scene, camera);
     align();
+    controls.align();
     flow.draw();
   };
   const invalidate = () => {
@@ -241,11 +263,30 @@ export async function createView(host, data, onPointer) {
     invalidate();
   }
   let lastBoard, lastSignal;
-  function update(board, active = [], power = false) {
-    const signal = [power, ...active].join("|");
+  function update(
+    board,
+    active = [],
+    power = false,
+    sensor = null,
+    pressed = false,
+  ) {
+    const signal = [power, sensor, pressed, ...active].join("|");
     if (board === lastBoard && signal === lastSignal) return;
     lastBoard = board;
     lastSignal = signal;
+    const sensorSlot = board.SENSOR2 ? "SENSOR2" : "SENSOR1";
+    controls.update(sensor, pressed, slots[sensorSlot]);
+    if (!sensor) pivot.rotation.x = 0;
+    const tilt = sensor === "tilt" && pressed ? -0.52 : 0;
+    if (tilt !== tiltTarget) {
+      tiltStart = pivot.rotation.x;
+      tiltTime = performance.now();
+      tiltTarget = tilt;
+    }
+    const dark = sensor === "light" && !pressed;
+    lamp.intensity = dark ? 0.17 : 1.4;
+    scene.environmentIntensity = dark ? 0.07 : 0.72;
+    sky.intensity = dark ? 0.12 : 0.68;
     vibrating = null;
     components.children.slice().forEach((c) => {
       components.remove(c);
@@ -253,7 +294,9 @@ export async function createView(host, data, onPointer) {
     });
     for (const [slot, type] of Object.entries(board)) {
       const m = model(type, slots[slot], {
-        active: active.includes(slot),
+        active:
+          active.includes(slot) ||
+          (sensor === "lead" && slot === sensorSlot && pressed),
         sw: power,
       });
       m.userData.slot = slot;

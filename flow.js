@@ -34,6 +34,7 @@ export function createFlow(host, project) {
     ctx.clearRect(0, 0, width, height);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+    ctx.globalAlpha = finished && !result.issue ? 0.52 : 1;
     for (const { points, lengths } of paths) {
       let distance = progress,
         head = project(points[0]),
@@ -78,6 +79,7 @@ export function createFlow(host, project) {
         ctx.restore();
       }
     }
+    ctx.globalAlpha = 1;
     if (finished && paths.length && (result.issue || result.on)) {
       const [x, y] = project(paths.at(-1).points.at(-1));
       const bad = !!result.issue;
@@ -97,7 +99,7 @@ export function createFlow(host, project) {
       ctx.stroke();
     }
   }
-  function start(next, done) {
+  function start(next, done, instant = false) {
     clear();
     result = next;
     canvas.hidden = false;
@@ -114,9 +116,10 @@ export function createFlow(host, project) {
       );
       return { points, lengths };
     });
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : Math.min(3200, maxLength * 17);
+    const duration =
+      instant || matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : Math.min(3200, maxLength * 17);
     const begin = performance.now();
     function tick(now) {
       const fraction = duration

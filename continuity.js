@@ -1,6 +1,6 @@
 // A wire joins physical pads on copper; a component must conduct before
 // traversal can continue onto the next copper net.
-import { parts, names } from "./circuit.js";
+import { parts, names, pads } from "./circuit.js";
 
 export function createTester(pins) {
   const coordinates = new Map(),
@@ -58,12 +58,7 @@ export function createTester(pins) {
     -8.3,
   );
   wire(bend(pins.LED1[1][0], -8.3), "TR1:1");
-  const aliases = {
-    IC: ["R7:0", "R7:1", "LED5:1"],
-    SP: ["LED5:0", "LED4:1"],
-    M: ["R7:0", "LED5:1"],
-  };
-  const term = (slot, i) => aliases[slot]?.[i] ?? pad(slot, i);
+  const term = (slot, i) => pads[slot]?.[i] ?? pad(slot, i);
   function copper(from, to) {
     const queue = [[from]],
       seen = new Set([from]);
@@ -170,18 +165,19 @@ export function createTester(pins) {
         if (fault) return fault;
       }
     }
-    if (board.IC || board.SP) {
+    if (board.IC || board.SP || board.JP) {
       // Check the IC's supply/return and the separate pulsed speaker output.
       fault = walk(
         [
-          ["IC", 0, 2],
+          ["IC", 0, 1],
+          ["JP", 0, 1],
           ["TR1", 1, 2],
         ],
         { keep: on },
       );
       if (fault) return fault;
       fault = loadBranch("SP", [
-        ["IC", 0, 1],
+        ["IC", 0, 2],
         ["SP", 0, 1],
       ]);
       if (fault) return fault;

@@ -10,8 +10,8 @@ import {
 import { createTester } from "./continuity.js";
 const $ = (id) => document.getElementById(id);
 const paths = {
-  board:
-    '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h3m2 0h3v5h5M6 15h2"/>',
+  board: '<rect x="2" y="5" width="20" height="14" rx="1"/>',
+  gear: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2.8 2.8-1.3 2.4.9 2L24 12v3l-2.6.6-.9 2 1.3 2.4-2.8 2.8-2.4-1.3-2 .9L14 25h-4l-.6-2.6-2-.9L5 22.8 2.2 20l1.3-2.4-.9-2L0 15v-3l2.6-.6.9-2L2.2 7 5 4.2l2.4 1.3 2-.9Z" transform="translate(1 .1) scale(.9 .88)"/><circle cx="12" cy="12" r="3.6"/>',
   book: '<path d="M3 5c4-1 6 0 9 2 3-2 6-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2zM12 7v14"/>',
   circuit:
     '<path d="M3 8h7l4 8h7M3 16h5m8-8h5"/><circle cx="3" cy="8" r="1"/><circle cx="21" cy="16" r="1"/>',
@@ -155,7 +155,7 @@ function place(slot) {
   const board = { ...doc.board };
   if (source) delete board[source];
   board[slot] = placing;
-  commit({ name: "自由設計", board });
+  commit({ name: "My基板", board });
 }
 // Capture on a stable surface so the hand follows mouse, pen and touch even
 // after leaving the palette or the canvas.
@@ -253,7 +253,11 @@ function finishDrag(e) {
   scrollFrame = 0;
   if (g.owner.hasPointerCapture(g.id)) g.owner.releasePointerCapture(g.id);
   if (!g.hand) {
-    if (e && !g.moved && g.slot) select(g.slot);
+    if (e && !g.moved && g.slot) {
+      if (sim && traced && inspection.sensor && g.slot.startsWith("SENSOR"))
+        changeStimulus(!stimulus);
+      else select(g.slot);
+    }
     return;
   }
   const drop = e ? g.hand.move(e) : null;
@@ -267,9 +271,9 @@ function finishDrag(e) {
     const board = { ...doc.board };
     if (g.slot) delete board[g.slot];
     board[drop.target] = g.type;
-    commit({ name: "自由設計", board });
+    commit({ name: "My基板", board });
   } else if (drop?.outside && g.slot) {
-    commit({ name: "自由設計", board: removePart(doc.board, g.slot) });
+    commit({ name: "My基板", board: removePart(doc.board, g.slot) });
   } else render();
 }
 window.addEventListener("pointerup", (e) => {
@@ -292,7 +296,7 @@ function categories() {
       notice("");
       render();
     });
-    b.innerHTML = icon(["battery", "bulb", "switch"][i]) + name;
+    b.innerHTML = icon(["battery", "bulb", "switch", "parts"][i]) + name;
     b.setAttribute("aria-pressed", i === category);
     nav.append(b);
   });
@@ -309,14 +313,10 @@ function catalog() {
     b.innerHTML =
       '<img draggable="false" alt="" src="./assets/' +
       type +
-      '.png"><span><strong>' +
+      '.png?v=6"><span><strong>' +
       name +
       '</strong></span><i aria-hidden="true">' +
-      (available(doc.board, type).length
-        ? "＋"
-        : Object.values(doc.board).includes(type)
-          ? "✓"
-          : "—") +
+      (available(doc.board, type).length ? "＋" : "") +
       "</i>";
     panel.append(b);
   }
@@ -349,7 +349,7 @@ function updateSelection() {
       inspector.append(btn("移動", () => choose(type, selected)));
     inspector.append(
       btn("外す", () =>
-        commit({ name: "自由設計", board: removePart(doc.board, selected) }),
+        commit({ name: "My基板", board: removePart(doc.board, selected) }),
       ),
       btn("閉じる", () => select(null)),
     );
@@ -359,21 +359,25 @@ function render() {
   $("project").textContent = doc.name;
   $("undo").disabled = !past.length;
   $("redo").disabled = !future.length;
-  const entries = Object.entries(doc.board);
-  $("count").textContent = $("installedCount").textContent = entries.length;
-  $("installedList").replaceChildren(
-    ...entries.map(([slot, type]) =>
-      btn((slot === "CELL" ? "E1" : slot) + " · " + names[type], () =>
-        select(slot),
-      ),
-    ),
-  );
   categories();
   catalog();
   updateSelection();
   const result = sim ? inspection : null;
+  const gestures = {
+    tilt: "基板をドラッグして傾ける",
+    lead: "リード線をタップして接触",
+    reed: "磁石をドラッグして移動",
+  };
+  document.querySelector(".gesture").lastChild.textContent =
+    (traced && gestures[result?.sensor]) || "背景をドラッグで回転";
   if (!sim) view.flow.clear();
-  view.update(doc.board, traced && result?.on ? result.loads : [], sim);
+  view.update(
+    doc.board,
+    traced && result?.on ? result.loads : [],
+    sim,
+    traced ? result?.sensor : null,
+    sim && stimulus,
+  );
   $("run").innerHTML =
     icon(sim ? "stop" : "play") +
     "<span>" +
@@ -388,6 +392,7 @@ function render() {
       light: ["暗い", "明るい"],
       reed: ["磁石を離す", "磁石を近づける"],
       tilt: ["戻す", "傾ける"],
+      lead: ["離す", "触れる"],
     };
     const states = [];
     if (result.loads.some((s) => s.startsWith("LED")))
@@ -402,7 +407,7 @@ function render() {
         ? "❌ " + result.issue
         : result.on
           ? "回路が一周しました　" + value
-          : "センサOFF　" + value;
+          : value;
     bar.dataset.state = !traced
       ? "checking"
       : result.issue
@@ -419,10 +424,12 @@ function render() {
     }
     label.append(status);
     bar.append(label);
-    if (!result.sensor) return;
+    if (!traced || !result.sensor) return;
     const buttons = document.createElement("div");
     for (const val of [false, true]) {
-      const b = btn(stimuli[result.sensor][Number(val)], () => startTest(val));
+      const b = btn(stimuli[result.sensor][Number(val)], () =>
+        changeStimulus(val),
+      );
       b.setAttribute("aria-pressed", val === stimulus);
       buttons.append(b);
     }
@@ -481,6 +488,14 @@ $("run").onclick = () => {
   // design can be traced all the way through its load when first tested.
   startTest(!!doc.board.SENSOR2);
 };
+function changeStimulus(value) {
+  if (!sim || !traced || !inspection.sensor || stimulus === value) return;
+  stimulus = value;
+  inspection = testBoard(doc.board, value);
+  view.flow.start(inspection, () => {}, true);
+  render();
+  sound();
+}
 function startTest(value) {
   stopSound();
   stimulus = value;
@@ -531,7 +546,9 @@ examples.forEach(([name, board], i) => {
     modal.close();
   });
   b.innerHTML =
-    icon(["bulb", "music", "switch", "plus"][i]) + name + icon("arrow");
+    icon(["bulb", "music", "music", "circuit", "orbit", "board"][i]) +
+    name +
+    icon("arrow");
   $("examples").append(b);
 });
 document.addEventListener("keydown", (e) => {
@@ -558,6 +575,7 @@ export async function initialize() {
   const data = await res.json();
   testBoard = createTester(data.pins);
   view = await createView($("stage"), data, (event, value) => {
+    if (event === "stimulus") changeStimulus(value);
     if (event === "view") viewButtons(value);
     if (event === "zoom") $("zoom").textContent = Math.round(value * 100) + "%";
     if (event === "partdown")
@@ -567,7 +585,7 @@ export async function initialize() {
         value.slot,
         value.event.currentTarget,
       );
-    if (event === "select" && !placing) select(value);
+    if (event === "select" && !placing && !sim) select(value);
   });
   render();
 }

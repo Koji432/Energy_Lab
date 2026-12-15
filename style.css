@@ -271,16 +271,6 @@ h2 {
   width: 15px;
   height: 15px;
 }
-.bench-foot b,
-#installedCount {
-  font:
-    600 11px ui-monospace,
-    monospace;
-  border-radius: 4px;
-  background: #eaf2fd;
-  padding: 2px 5px;
-  color: #375a85;
-}
 aside {
   padding-bottom: 5px;
 }
@@ -363,27 +353,6 @@ aside {
 .part img {
   padding: 4px;
 }
-#installed {
-  border-top: 1px solid var(--line);
-  margin-top: 4px;
-  padding: 0 18px;
-}
-summary {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 46px;
-  color: #3e577a;
-}
-#installedCount {
-  margin-left: 5px;
-}
-#installedList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-bottom: 12px;
-}
-#installedList button,
 #placement button {
   font-size: 11px;
   padding: 5px 8px;
@@ -628,6 +597,9 @@ body.holding * {
 }
 #categories button {
   gap: 3px;
+  flex-direction: column;
+  height: 52px;
+  padding: 0 1px;
 }
 
 .history {
@@ -696,12 +668,39 @@ body.holding * {
 .intro-art img {
   filter: drop-shadow(0 12px 10px #244a7820);
 }
+.intro-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font:
+    650 clamp(14px, 3.6vw, 18px) ui-monospace,
+    monospace;
+  color: #164eaa;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+.intro-label svg {
+  width: min(19vw, 90px);
+  height: auto;
+  stroke: #75adee;
+  stroke-width: 1.4;
+  fill: none;
+}
+.intro-label circle {
+  fill: #2878da;
+  stroke: white;
+}
+.intro-label svg:last-child {
+  transform: scaleX(-1);
+}
 .intro-activity {
   display: block;
   position: relative;
   overflow: hidden;
-  width: 46px;
-  height: 3px;
+  width: 135px;
+  height: 5px;
+  mask: repeating-linear-gradient(90deg, black 0 6px, transparent 6px 9px);
   margin: 15px auto 0;
   background: #d7e7fa;
   border-radius: 5px;
@@ -709,9 +708,9 @@ body.holding * {
 .intro-activity::before {
   content: "";
   display: block;
-  width: 20px;
+  width: 54px;
   height: 100%;
-  background: #206bd0;
+  background: linear-gradient(90deg, #91c6ff, #175bcc, #32bdff);
   border-radius: inherit;
   animation: intro-signal 1.15s ease-in-out infinite alternate;
 }
@@ -720,7 +719,7 @@ body.holding * {
     transform: translateX(0);
   }
   to {
-    transform: translateX(26px);
+    transform: translateX(81px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -734,4 +733,90 @@ body.holding * {
 }
 #intro-error button {
   padding: 8px 14px;
+}
+
+@media (max-width: 390px) {
+  .mode button {
+    padding-inline: 6px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .page-head h1 {
+    font-size: 15px;
+  }
+  .history .square {
+    width: 29px;
+    height: 30px;
+  }
+  .panel-head {
+    padding-inline: 10px;
+  }
+  .title-group h2 {
+    font-size: 13px;
+  }
+}
+.stage.dark {
+  background-color: #101e39;
+  background-image: radial-gradient(#223958 0.9px, transparent 1px);
+}
+.stage.dark .view-tabs {
+  background: #edf6ff;
+}
+.stage.tilting canvas {
+  cursor: ns-resize;
+}
+#magnet,
+#contact {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  border: none;
+  background: none;
+  touch-action: none;
+  padding: 0;
+  user-select: none;
+}
+#magnet {
+  width: 54px;
+  height: 54px;
+  cursor: grab;
+  filter: drop-shadow(1px 3px 3px #12294848);
+}
+#magnet svg {
+  height: 100%;
+  width: 100%;
+  fill: none;
+  stroke-width: 13;
+  stroke-linecap: butt;
+}
+#magnet[aria-pressed="true"] {
+  filter: drop-shadow(0 0 6px #3fbaff);
+}
+#magnet.moving {
+  cursor: grabbing;
+}
+#contact {
+  height: 44px;
+  width: 44px;
+  border: 2px dashed #e9faff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #147ae4,
+    0 0 14px #0176eb88;
+}
+#contact[aria-pressed="true"] {
+  border-style: solid;
+  box-shadow:
+    0 0 0 2px #0c994e,
+    0 0 14px #00df8f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #magnet:not(.moving) {
+    transition:
+      top 0.24s ease,
+      left 0.24s ease;
+  }
+  .stage {
+    transition: background-color 0.25s ease;
+  }
 }
