@@ -1,6 +1,6 @@
 // A wire joins physical pads on copper; a component must conduct before
 // traversal can continue onto the next copper net.
-import { parts, names, pads } from "./circuit.js";
+import { parts, names, pads, banks } from "./circuit.js";
 
 export function createTester(pins) {
   const coordinates = new Map(),
@@ -165,20 +165,25 @@ export function createTester(pins) {
         if (fault) return fault;
       }
     }
-    if (board.IC || board.SP || board.JP) {
+    // Follow the physical traces of the installed IC. Other banks are not wired across.
+    const bank =
+      banks.find((b) => board[b.ic]) ||
+      banks.find((b) => board[b.jumper] || board[b.speaker]);
+    if (bank) {
+      const { ic, jumper, speaker } = bank;
       // Check the IC's supply/return and the separate pulsed speaker output.
       fault = walk(
         [
-          ["IC", 0, 1],
-          ["JP", 0, 1],
+          [ic, 0, 1],
+          [jumper, 0, 1],
           ["TR1", 1, 2],
         ],
         { keep: on },
       );
       if (fault) return fault;
-      fault = loadBranch("SP", [
-        ["IC", 0, 2],
-        ["SP", 0, 1],
+      fault = loadBranch(speaker, [
+        [ic, 0, 2],
+        [speaker, 0, 1],
       ]);
       if (fault) return fault;
     }

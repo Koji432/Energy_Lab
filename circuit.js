@@ -1,24 +1,35 @@
-export const groups = ["電源", "負荷", "スイッチ", "そのほか"];
+export const groups = ["電源", "制御", "負荷", "スイッチ", "そのほか"];
 const ledSlots = ["LED1", "LED2", "LED3", "LED4", "LED5"];
+// Adjacent pairs of the four identical tracks on the right of the board.
+export const banks = ["", "2", "3"].map((suffix, i) => ({
+  ic: "IC" + suffix,
+  jumper: "JP" + suffix,
+  speaker: "SP" + suffix,
+  col: i + 2,
+}));
 export const parts = {
   holder: ["電池ホルダー", [0], ["E1"]],
   cell: ["ボタン電池", [0], ["CELL"]],
-  fuse: ["リセッタブルヒューズ", [3], ["F1"]],
-  slide: ["スライドスイッチ", [2], ["SW1"]],
-  resistor: ["抵抗器", [3], ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]],
-  led: ["赤色LED", [1], ledSlots],
-  whiteLed: ["白色LED", [1], ledSlots],
-  yellowLed: ["黄色LED", [1], ledSlots],
-  limeLed: ["黄緑LED", [1], ledSlots],
+  fuse: ["リセッタブルヒューズ", [4], ["F1"]],
+  slide: ["スライドスイッチ", [3], ["SW1"]],
+  resistor: ["抵抗器", [4], ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]],
+  led: ["赤色LED", [2], ledSlots],
+  whiteLed: ["白色LED", [2], ledSlots],
+  yellowLed: ["黄色LED", [2], ledSlots],
+  limeLed: ["黄緑LED", [2], ledSlots],
   motor: ["振動モータ", [], ["M"]],
-  music: ["オルゴールIC", [1], ["IC"]],
-  piezo: ["圧電スピーカ", [1], ["SP"]],
-  transistor: ["トランジスタ", [3], ["TR1"]],
-  trimmer: ["半固定抵抗器", [3], ["VR1", "VR2"]],
-  light: ["光センサ", [3], ["SENSOR1", "SENSOR2"]],
-  reed: ["リードスイッチ", [3], ["SENSOR1", "SENSOR2"]],
-  lead: ["リード線", [3], ["JP", "SENSOR1", "SENSOR2"]],
-  tilt: ["傾斜スイッチ", [3], ["SENSOR1", "SENSOR2"]],
+  music: ["オルゴールIC", [2], banks.map((b) => b.ic)],
+  piezo: ["圧電スピーカ", [2], banks.map((b) => b.speaker)],
+  transistor: ["トランジスタ", [1], ["TR1"]],
+  trimmer: ["半固定抵抗器", [1], ["VR1", "VR2"]],
+  light: ["光センサ", [1], ["SENSOR1", "SENSOR2"]],
+  reed: ["リードスイッチ", [1], ["SENSOR1", "SENSOR2"]],
+  lead: [
+    "リード線",
+    [4],
+    [...banks.map((b) => b.jumper), "SENSOR1", "SENSOR2"],
+  ],
+  tilt: ["傾斜スイッチ", [1], ["SENSOR1", "SENSOR2"]],
 };
 export const names = Object.fromEntries(
   Object.entries(parts).map(([key, [name]]) => [key, name]),
@@ -32,40 +43,47 @@ const common = {
   R1: "resistor",
   R2: "resistor",
 };
-const melody = { IC: "music", JP: "lead", SP: "piezo" };
-const lamp = { R3: "resistor", LED1: "led" };
+export const sensors = {
+  light: ["光センサ", "暗くなる", "明るくなる"],
+  reed: ["磁気センサ", "磁石が離れる", "磁石が近づく"],
+  tilt: ["傾きセンサ", "水平に戻る", "傾く"],
+  lead: ["接触センサ", "リード線が離れる", "リード線が触れる"],
+};
+export function buildCircuit(sensor, high, led, music, bank = banks[0]) {
+  const board = {
+    ...common,
+    [high ? "SENSOR2" : "SENSOR1"]: sensor,
+    [high ? "VR1" : "VR2"]: "trimmer",
+  };
+  if (led) Object.assign(board, { R3: "resistor", LED1: led });
+  if (music)
+    Object.assign(board, {
+      [bank.ic]: "music",
+      [bank.jumper]: "lead",
+      [bank.speaker]: "piezo",
+    });
+  return board;
+}
 export const examples = [
-  [
-    "暗くなると点灯",
-    {
-      ...common,
-      SENSOR1: "light",
-      VR2: "trimmer",
-      ...lamp,
-    },
-  ],
-  [
-    "明るくなると音が鳴る",
-    { ...common, SENSOR2: "light", VR1: "trimmer", ...melody },
-  ],
-  [
-    "磁石を近づけると音が出る",
-    { ...common, SENSOR2: "reed", VR1: "trimmer", ...melody },
-  ],
-  [
-    "リード線に触れると点灯",
-    { ...common, SENSOR2: "lead", VR1: "trimmer", ...lamp },
-  ],
-  ["傾けると点灯", { ...common, SENSOR2: "tilt", VR1: "trimmer", ...lamp }],
+  ["明るくなると点灯", buildCircuit("light", true, "led", false)],
+  ["暗くなると点灯", buildCircuit("light", false, "led", false)],
+  ["リード線に触れると点灯", buildCircuit("lead", true, "led", false)],
+  ["傾けると点灯", buildCircuit("tilt", true, "led", false)],
+  ["明るくなると音が鳴る", buildCircuit("light", true, null, true)],
+  ["磁石を近づけると音が出る", buildCircuit("reed", true, null, true)],
   ["空の基板", {}],
 ];
-// The melody IC straddles two tracks. Pin order: supply, return, output.
-export const pads = {
-  IC: ["R5:0", "R4:1", "R5:1"],
-  JP: ["LED2:0", "LED2:1"],
-  SP: ["LED3:0", "LED3:1"],
-  M: ["R7:0", "LED5:1"],
-};
+// Pin order: supply, return, audio output.
+export const pads = { M: ["R7:0", "LED5:1"] };
+for (const { ic, jumper, speaker, col } of banks) {
+  pads[ic] = [
+    "R" + (col + 3) + ":0",
+    "R" + (col + 2) + ":1",
+    "R" + (col + 3) + ":1",
+  ];
+  pads[jumper] = ["LED" + col + ":0", "LED" + col + ":1"];
+  pads[speaker] = ["LED" + (col + 1) + ":0", "LED" + (col + 1) + ":1"];
+}
 export function footprints({ pins }) {
   const slots = { ...pins, CELL: pins.E1 };
   for (const [slot, ids] of Object.entries(pads)) {
@@ -84,7 +102,12 @@ function exclude(a, b) {
 for (const [slot, ids] of Object.entries(pads))
   for (const key of new Set(ids.map((id) => id.split(":")[0])))
     exclude(slot, key);
-exclude("SP", "LED4"); // speaker housing
+for (const { speaker, col } of banks) {
+  if (col < 4) exclude(speaker, "LED" + (col + 2));
+  // A speaker and a jumper cannot share a socket.
+  for (const { jumper } of banks)
+    if (pads[speaker][0] === pads[jumper][0]) exclude(speaker, jumper);
+}
 export function available(board, type, ignore) {
   const draft = { ...board };
   delete draft[ignore];
@@ -102,8 +125,9 @@ export function available(board, type, ignore) {
     (slot) =>
       !(
         type === "lead" &&
-        slot !== "JP" &&
-        (draft.SENSOR1 === "lead" || draft.SENSOR2 === "lead")
+        (slot.startsWith("JP")
+          ? banks.some((b) => draft[b.jumper])
+          : draft.SENSOR1 === "lead" || draft.SENSOR2 === "lead")
       ) &&
       !draft[slot] &&
       !(conflicts[slot] || []).some((s) => draft[s]),

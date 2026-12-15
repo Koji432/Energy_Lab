@@ -351,7 +351,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
           [...pins[1], 1.2],
         ],
         0.54,
-        white,
+        blue,
       );
     } else {
       // Two exposed contacts. The ends meet only while the sensor is closed.
@@ -368,7 +368,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
             end,
           ].map((q) => V(...q)),
         );
-        add(new T.TubeGeometry(curve, 24, 0.55, 12, false), i ? blue : white);
+        add(new T.TubeGeometry(curve, 24, 0.55, 12, false), blue);
         wire([end, [-7, side * gap, 6]], 0.24, gold);
       });
     }

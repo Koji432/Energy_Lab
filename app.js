@@ -1,3 +1,4 @@
+import { createPlanner } from "./planner.js";
 import { createView } from "./scene.js";
 import {
   groups,
@@ -289,17 +290,18 @@ window.addEventListener("blur", () => finishDrag(null));
 function categories() {
   const nav = $("categories");
   nav.replaceChildren();
-  groups.forEach((name, i) => {
+  for (const [i, name] of groups.entries()) {
     const b = btn("", () => {
       category = i;
       clearSelection();
       notice("");
       render();
     });
-    b.innerHTML = icon(["battery", "bulb", "switch", "parts"][i]) + name;
+    b.innerHTML =
+      icon(["battery", "circuit", "bulb", "switch", "parts"][i]) + name;
     b.setAttribute("aria-pressed", i === category);
     nav.append(b);
-  });
+  }
 }
 function catalog() {
   const panel = $("catalog");
@@ -313,7 +315,7 @@ function catalog() {
     b.innerHTML =
       '<img draggable="false" alt="" src="./assets/' +
       type +
-      '.png?v=6"><span><strong>' +
+      '.png?v=7"><span><strong>' +
       name +
       '</strong></span><i aria-hidden="true">' +
       (available(doc.board, type).length ? "＋" : "") +
@@ -397,7 +399,8 @@ function render() {
     const states = [];
     if (result.loads.some((s) => s.startsWith("LED")))
       states.push(result.on ? "点灯" : "消灯");
-    if (result.loads.includes("SP")) states.push(result.on ? "発音中" : "消音");
+    if (result.loads.some((slot) => slot.startsWith("SP")))
+      states.push(result.on ? "発音中" : "消音");
     if (result.loads.includes("M"))
       states.push(result.on ? "振動中" : "停止中");
     const value = states.join("・");
@@ -451,7 +454,7 @@ function stopSound() {
 function sound() {
   stopSound();
   const r = inspection;
-  if (!sim || !r.on || !r.loads?.includes("SP")) return;
+  if (!sim || !r.on || !r.loads.some((slot) => slot.startsWith("SP"))) return;
   try {
     audio ??= new AudioContext();
     audio.resume().catch(() => {});
@@ -503,7 +506,7 @@ function startTest(value) {
   traced = false;
   const result = testBoard(doc.board, value);
   inspection = result;
-  if (result.on && result.loads.includes("SP")) {
+  if (result.on && result.loads.some((slot) => slot.startsWith("SP"))) {
     try {
       audio ??= new AudioContext();
       audio.resume().catch(() => {});
@@ -532,27 +535,44 @@ $("fit").onclick = () => {
   viewButtons("3D");
 };
 const modal = $("modal");
+function openBoard(name, board) {
+  commit({ name, board: { ...board } });
+  view.reset();
+  viewButtons("3D");
+  window.scrollTo(0, 0);
+}
+const planner = createPlanner($("planner"), icon, (board) =>
+  openBoard("My基板", board),
+);
 $("problems").onclick = () => modal.showModal();
 $("close").onclick = () => modal.close();
 $("design").onclick = () => {
-  modal.close();
   select(null);
+  planner.open(doc.board);
 };
-examples.forEach(([name, board], i) => {
+for (const [name, board] of examples) {
   const b = btn("", () => {
-    commit({ name, board: { ...board } });
-    view.reset();
-    viewButtons("3D");
     modal.close();
+    openBoard(name, board);
   });
-  b.innerHTML =
-    icon(["bulb", "music", "music", "circuit", "orbit", "board"][i]) +
-    name +
-    icon("arrow");
+  if (board.E1) {
+    const boundary = name.lastIndexOf("と") + 1;
+    b.innerHTML =
+      "<span>" +
+      name.slice(0, boundary) +
+      "</span><strong>" +
+      icon(board.IC ? "music" : "bulb") +
+      name.slice(boundary) +
+      "</strong>";
+    b.setAttribute("aria-label", name);
+  } else {
+    b.className = "blank-board";
+    b.innerHTML = icon("board") + name;
+  }
   $("examples").append(b);
-});
+}
 document.addEventListener("keydown", (e) => {
-  if (!view || modal.open) return;
+  if (!view || modal.open || $("planner").open) return;
   if (gesture) {
     if (e.key === "Escape") {
       finishDrag(null);

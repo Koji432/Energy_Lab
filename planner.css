@@ -1,0 +1,456 @@
+#categories {
+  padding: 0 7px;
+}
+#categories button {
+  flex: 1 1 20%;
+  font-size: clamp(10px, 1.4vw, 12px);
+}
+#design {
+  background: #fff;
+  color: var(--blue);
+  box-shadow: 0 1px 4px #1035651b;
+}
+#modal {
+  color: #173b6a;
+}
+#examples button:not(.blank-board),
+.example-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+  padding: 11px;
+}
+.example-head {
+  font-size: 12px;
+  color: #47638a;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+.example-head span:last-child {
+  text-align: center;
+}
+#examples button strong {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #ecf5ff;
+  color: #1962b7;
+  padding: 6px 0;
+  border-radius: 7px;
+}
+#examples button svg {
+  color: #1869ce;
+  width: 17px;
+  height: 17px;
+}
+#examples .blank-board {
+  margin-top: 5px;
+  background: #f6f9fe;
+  justify-content: center;
+}
+@media (max-width: 355px) {
+  #examples button:not(.blank-board),
+  .example-head {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+  #examples button strong {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+#planner {
+  max-width: min(760px, 96vw);
+  max-height: 96dvh;
+  padding: 0;
+  color: #102f59;
+  box-shadow: 0 22px 90px #0f327c38;
+  border: 1px solid #e2edff;
+  border-radius: 20px;
+}
+#planner::backdrop {
+  background: rgba(12, 39, 81, 0.36);
+  backdrop-filter: blur(6px);
+}
+#planner .dialog-head {
+  margin: 0;
+  border-bottom: 1px solid #e2ebf8;
+  padding: 15px 24px;
+}
+#planner h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+}
+#planner h2 svg {
+  color: var(--blue);
+  width: 24px;
+  height: 24px;
+}
+.plan-body {
+  padding: 18px 24px 20px;
+}
+.plan-title,
+.wire-header strong {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #436286;
+}
+.plan-title {
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+.plan-options {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.plan-options button {
+  border-radius: 11px;
+  color: #345375;
+  font-size: 14px;
+}
+.plan-options button[aria-pressed="true"],
+#wiring .terminal:is(.snap, [aria-pressed="true"]) {
+  color: #115dc8;
+  border-color: #2979ed;
+  box-shadow: 0 0 0 1px #2979ed;
+  background: #eff6ff;
+}
+#sensor-choices {
+  margin-bottom: 20px;
+}
+#sensor-choices button {
+  height: 68px;
+  flex: 1;
+  padding: 0 4px;
+  gap: 3px;
+  white-space: nowrap;
+}
+#sensor-choices img {
+  width: clamp(40px, 6vw, 58px);
+  height: 48px;
+  object-fit: contain;
+}
+.load-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#load-choices {
+  gap: 7px;
+}
+#load-choices button {
+  min-width: 82px;
+  height: 44px;
+  padding: 0 14px;
+}
+#load-choices svg + svg {
+  margin-left: -6px;
+}
+#color-choices {
+  gap: 4px;
+}
+#color-choices button {
+  height: 36px;
+  width: 36px;
+  padding: 5px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+}
+#color-choices button span {
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  background: var(--led);
+  box-shadow:
+    inset 0 0 0 1px #10346526,
+    inset 0 -3px 6px #14275015;
+}
+#color-choices button[aria-pressed="true"] {
+  background: white;
+}
+#color-label {
+  font-size: 12px;
+  width: 67px;
+  text-align: right;
+  font-weight: 600;
+}
+.wire-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: 16px 0 8px;
+}
+.wire-header strong:last-child {
+  text-align: right;
+}
+#unlink {
+  padding: 5px 9px;
+  font-size: 12px;
+  color: #315b8e;
+  border: none;
+}
+#unlink svg {
+  width: 15px;
+  height: 15px;
+}
+#wiring {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  grid-template-columns: 32% 1fr 32%;
+  row-gap: 34px;
+  border-radius: 14px;
+  padding: 28px 22px;
+  border: 1px solid #dbe8fa;
+  background:
+    radial-gradient(#c2d7ee 0.95px, transparent 1px) 0 0/14px 14px,
+    #f2f7ff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#links path {
+  stroke-linecap: round;
+  fill: none;
+}
+.stub {
+  stroke: #82afe4;
+  stroke-width: 3;
+  stroke-dasharray: 3 6;
+}
+.wire-edge {
+  stroke: #f2f7ff;
+  stroke-width: 11;
+}
+.return-wire {
+  stroke: #83a6cc;
+  stroke-width: 3;
+}
+.on-wire {
+  stroke: #2074ef;
+  stroke-width: 4.5;
+}
+.pulse {
+  stroke: #8cfdff;
+  stroke-width: 3;
+  stroke-dasharray: 10 38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pulse {
+    animation: send-pulse 1.2s linear infinite;
+  }
+  @keyframes send-pulse {
+    to {
+      stroke-dashoffset: -96;
+    }
+  }
+}
+#wiring .terminal {
+  position: relative;
+  padding: 0 10px;
+  height: 55px;
+  cursor: crosshair;
+  border-radius: 12px;
+  color: #3a577a;
+  font-size: 15px;
+  box-shadow: 0 3px 9px #113d7909;
+  touch-action: none;
+}
+.terminal.left {
+  grid-column: 1;
+}
+.terminal.right {
+  grid-column: 3;
+}
+.terminal[data-row="0"] {
+  grid-row: 1;
+}
+.terminal[data-row="1"] {
+  grid-row: 2;
+}
+.terminal i {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #4c8fe4;
+  box-shadow: 0 0 0 4px #c7e3ff94;
+  transition: box-shadow 0.18s;
+}
+.left i {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+.right i {
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+#wiring .connected {
+  color: #0b5ccb;
+  border-color: #73acf5;
+  background: #fff;
+}
+.terminal.connected i,
+.terminal[aria-pressed="true"] i,
+.terminal.snap i {
+  background: #1673f1;
+  border-color: white;
+  box-shadow: 0 0 0 2px #1673f1;
+}
+.terminal.targetable i,
+.terminal:hover i,
+.terminal.snap i {
+  box-shadow:
+    0 0 0 6px #1574ff38,
+    0 0 17px #1d84ff66;
+}
+.plan-foot {
+  border-top: 1px solid #e2ebf8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 24px;
+}
+#apply-plan {
+  height: 44px;
+  border-radius: 10px;
+  background: #1466d9;
+  padding: 0 20px;
+  font-size: 14px;
+}
+#apply-plan:hover:not(:disabled) {
+  background: #1050bc;
+}
+#rule {
+  color: #254d82;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  #planner .dialog-head,
+  .plan-foot {
+    padding: 12px 14px;
+  }
+  #planner h2 {
+    font-size: 16px;
+  }
+  .plan-body {
+    padding: 14px;
+  }
+  #sensor-choices {
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  #sensor-choices button {
+    flex-direction: column;
+    padding: 0;
+    font-size: clamp(10px, 2.9vw, 13px);
+    height: 74px;
+    gap: 0;
+  }
+  #sensor-choices img {
+    width: 52px;
+    height: 43px;
+  }
+  .load-line {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #load-choices button {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    padding: 0 4px;
+    gap: 5px;
+    height: 39px;
+    white-space: nowrap;
+  }
+  #load-choices button:last-child {
+    flex: 1.35;
+  }
+  #color-choices {
+    justify-content: center;
+  }
+  .wire-header {
+    margin: 8px 0;
+  }
+  #wiring {
+    padding: 21px 8px;
+    grid-template-columns: 36% 1fr 36%;
+    row-gap: 26px;
+  }
+  #wiring .terminal {
+    font-size: clamp(11px, 3.15vw, 14px);
+    padding-inline: 9px;
+  }
+  .terminal i {
+    width: 13px;
+    height: 13px;
+  }
+  .plan-foot {
+    flex-direction: column;
+    gap: 10px;
+  }
+  #rule {
+    font-size: 12px;
+    text-align: center;
+  }
+  #apply-plan {
+    width: 100%;
+  }
+}
+@media (max-height: 640px) {
+  #planner .dialog-head,
+  .plan-foot {
+    padding-block: 8px;
+  }
+  .plan-body {
+    padding-block: 10px;
+  }
+  #sensor-choices {
+    margin-bottom: 10px;
+  }
+  #wiring {
+    padding-block: 15px;
+    row-gap: 18px;
+  }
+  #wiring .terminal {
+    height: 46px;
+  }
+  .wire-header {
+    margin-block: 6px;
+  }
+}
+
+/* The short wire ends are also part of the touch target. */
+.terminal::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  height: 80%;
+  width: min(34px, 5vw);
+}
+.terminal.left::after {
+  left: 100%;
+}
+.terminal.right::after {
+  right: 100%;
+}

@@ -9,18 +9,20 @@
     <meta name="apple-mobile-web-app-title" content="設計支援アプリ" />
     <link rel="icon" type="image/png" href="./assets/board-icon.png" />
     <link rel="apple-touch-icon" href="./assets/board-icon.png" />
-    <link rel="stylesheet" href="./style.css?v=6" />
+    <link rel="stylesheet" href="./style.css?v=7" />
+    <link rel="stylesheet" href="./planner.css?v=7" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
-          "./scene.js": "./scene.js?v=6",
-          "./models.js": "./models.js?v=6",
-          "./hand.js": "./hand.js?v=6",
-          "./sensors.js": "./sensors.js?v=6",
-          "./flow.js": "./flow.js?v=6",
-          "./continuity.js": "./continuity.js?v=6",
-          "./circuit.js": "./circuit.js?v=6"
+          "./planner.js": "./planner.js?v=7",
+          "./scene.js": "./scene.js?v=7",
+          "./models.js": "./models.js?v=7",
+          "./hand.js": "./hand.js?v=7",
+          "./sensors.js": "./sensors.js?v=7",
+          "./flow.js": "./flow.js?v=7",
+          "./continuity.js": "./continuity.js?v=7",
+          "./circuit.js": "./circuit.js?v=7"
         }
       }
     </script>
@@ -67,7 +69,7 @@
         <h1>基板設計</h1>
         <div class="mode">
           <button id="problems"><i data-icon="book"></i>回路例</button
-          ><button id="design" aria-pressed="true">
+          ><button id="design" aria-haspopup="dialog">
             <i data-icon="gear"></i>設計
           </button>
         </div>
@@ -147,8 +149,10 @@
         <h2>回路例</h2>
         <button class="square" id="close" aria-label="閉じる"></button>
       </div>
+      <div class="example-head"><span>制御</span><span>負荷</span></div>
       <div id="examples"></div>
     </dialog>
+    <dialog id="planner" aria-labelledby="plan-title"></dialog>
     <noscript
       ><style>
         #intro {
@@ -161,11 +165,11 @@
       const start = performance.now();
       const reduced = matchMedia("(prefers-reduced-motion: reduce)");
       try {
-        const { initialize } = await import("./app.js?v=6");
+        const { initialize } = await import("./app.js?v=7");
         await initialize();
         if (!reduced.matches) {
           // Only the remainder of the one-shot assembly is shown on a fast load.
-          const remaining = 1420 - (performance.now() - start);
+          const remaining = 2100 - (performance.now() - start);
           if (remaining > 0)
             await new Promise((resolve) => setTimeout(resolve, remaining));
         }

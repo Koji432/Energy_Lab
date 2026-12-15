@@ -456,9 +456,6 @@ dialog::backdrop {
   padding: 14px;
   color: #214d83;
 }
-#examples button svg:last-child {
-  margin-left: auto;
-}
 @media (max-width: 850px) {
   .layout {
     gap: 11px;
