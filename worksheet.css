@@ -104,6 +104,10 @@
 #ws-example div {
   flex: 1;
 }
+main:has(#worksheet:not([hidden]) #ideas:not([hidden]))
+  :is(.page-head, #worksheet:not([hidden])) {
+  max-width: 1060px;
+}
 .ws-ideas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -176,8 +180,9 @@
   min-height: 64px;
   resize: vertical;
 }
-.ws-ideas textarea {
-  height: 84px;
+#worksheet .ws-ideas textarea {
+  min-height: 132px;
+  field-sizing: content;
   margin-top: 8px;
 }
 #worksheet :is(textarea, input):focus-visible,
@@ -450,8 +455,8 @@
   .ws-content p {
     font-size: 13px;
   }
-  .ws-ideas textarea {
-    height: 73px;
+  #worksheet .ws-ideas textarea {
+    min-height: 124px;
   }
   .ws-flow {
     height: 24px;

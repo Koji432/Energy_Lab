@@ -2,11 +2,11 @@
 export function createNotebook(icon, onDesign, titles) {
   const dialog = document.createElement("dialog");
   dialog.id = "notebook";
-  dialog.setAttribute("aria-label", "問題設定ノート");
+  dialog.setAttribute("aria-label", "プリント書き込み用");
   dialog.innerHTML = `
     <div class="note-writing" role="status" aria-label="ノートに書き込み中"></div>
     <div class="note-sheet" hidden>
-      <header>${icon("pen")}<h2 tabindex="-1">問題設定ノート</h2></header>
+      <header>${icon("pen")}<h2 tabindex="-1">プリント書き込み用</h2></header>
       <div class="note-pages" tabindex="0" aria-label="記入内容"></div>
       <footer>
         <button id="revise-task">${icon("pen")}修正する</button>

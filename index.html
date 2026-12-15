@@ -11,14 +11,14 @@
     <link rel="apple-touch-icon" href="./assets/board-icon.png" />
     <link rel="stylesheet" href="./style.css?v=9" />
     <link rel="stylesheet" href="./planner.css?v=10" />
-    <link rel="stylesheet" href="./worksheet.css?v=11" />
+    <link rel="stylesheet" href="./worksheet.css?v=12" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
           "./assembly.js": "./assembly.js?v=9",
-          "./notebook.js": "./notebook.js?v=11",
-          "./worksheet.js": "./worksheet.js?v=11",
+          "./notebook.js": "./notebook.js?v=12",
+          "./worksheet.js": "./worksheet.js?v=12",
           "./planner.js": "./planner.js?v=9",
           "./scene.js": "./scene.js?v=9",
           "./models.js": "./models.js?v=9",
@@ -163,7 +163,7 @@
           Promise.all([import("./assembly.js"), data]).then(
             ([animation, layout]) => animation.animateStartup(intro, layout),
           ),
-          Promise.all([import("./app.js?v=11"), data]).then(([app, layout]) =>
+          Promise.all([import("./app.js?v=12"), data]).then(([app, layout]) =>
             app.initialize(layout),
           ),
         ]);
