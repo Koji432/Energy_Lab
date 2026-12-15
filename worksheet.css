@@ -4,46 +4,40 @@
   --pale: #f5f9ff;
   font-size: 14px;
 }
-.ws-head,
 .ws-tools,
-.ws-head nav,
 .ws-title,
 .ws-ideas header,
 .ws-options,
-#use-idea,
-#record,
-#record label {
+#use-idea {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.ws-head,
 .ws-title {
   justify-content: space-between;
 }
-.ws-head {
-  border-bottom: 1px solid #e2ebf8;
-  padding: 15px 28px;
+.ws-title h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  outline: none;
+  line-height: 1.5;
+  text-wrap: balance;
 }
-.ws-head nav {
-  gap: 14px;
-}
-.ws-head nav i {
-  width: 44px;
-  height: 1px;
-  background: #c5d8ef;
-}
-.ws-head nav button {
-  padding: 4px 0;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  color: #587397;
-  font-weight: 650;
-}
-.ws-head nav button[aria-pressed="true"],
-.ws-head nav button:hover {
+.ws-title h2 span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 2px solid currentColor;
   color: var(--accent);
+  width: 1.45em;
+  height: 1.45em;
+  font:
+    700 0.94em/1 system-ui,
+    sans-serif;
+}
+.ws-title button {
+  flex: none;
 }
 #worksheet b,
 .ws-ideas header i {
@@ -55,11 +49,6 @@
   font-size: 13px;
   color: #517098;
   background: #ebf2fb;
-}
-#worksheet button[aria-pressed="true"] b {
-  color: white;
-  background: var(--accent);
-  box-shadow: 0 2px 5px #186ae12b;
 }
 .ws-tools button,
 .ws-title button,
@@ -80,27 +69,6 @@
 #worksheet button[aria-expanded="true"] {
   background: #ebf4ff;
   border-color: #82b4f7;
-}
-#record {
-  padding: 12px 28px;
-  gap: 16px;
-  background: var(--pale);
-  border-bottom: 1px solid #e2ebf8;
-}
-#record label {
-  min-width: 0;
-  white-space: nowrap;
-  font-size: 13px;
-  color: #436286;
-}
-#record label:nth-child(-n + 2) {
-  max-width: 100px;
-}
-#record label:nth-child(3) {
-  flex: 1;
-}
-#record input {
-  height: 36px;
 }
 .ws-content {
   padding: 22px 28px;
@@ -257,6 +225,16 @@
 #task .ws-content {
   padding-bottom: 10px;
 }
+.ws-product #product,
+.ws-product #drawing {
+  grid-column: 1/-1;
+}
+.ws-product #draw-toggle {
+  justify-self: end;
+}
+#worksheet #product {
+  min-height: 146px;
+}
 #task h2 {
   margin-bottom: 10px;
 }
@@ -354,7 +332,7 @@
 }
 #sketch,
 #my-task > div > svg,
-#worksheet-print svg {
+.note-answers > svg {
   width: 100%;
   height: auto;
   aspect-ratio: 720/280;
@@ -385,7 +363,7 @@
   margin-top: 10px;
 }
 #my-task > div > div,
-#worksheet-print > div {
+.note-answers > div {
   display: grid;
   grid-template-columns: 9em 1fr;
   gap: 8px;
@@ -403,7 +381,6 @@
   #ideas:not([hidden]),
   #task:not([hidden]),
   #ws-example:not([hidden]),
-  #record:not([hidden]),
   #drawing:not([hidden]) {
     animation: page-in 0.22s ease-out;
   }
@@ -412,9 +389,7 @@
   .ws-ideas header {
     min-height: 60px;
   }
-  .ws-head,
-  .ws-content,
-  #record {
+  .ws-content {
     padding-inline: 18px;
   }
   .ws-row {
@@ -425,9 +400,6 @@
   }
   .ws-ideas section {
     padding: 14px;
-  }
-  .ws-head nav i {
-    width: 22px;
   }
 }
 @media (max-width: 620px) {
@@ -446,43 +418,15 @@
   .page-head {
     gap: 5px;
   }
-  .ws-head,
-  .ws-content,
-  #record {
+  .ws-content {
     padding: 14px;
   }
-  .ws-head nav,
-  .ws-tools {
-    gap: 6px;
+  .ws-title h2 {
+    gap: 8px;
+    text-wrap: pretty;
   }
-  .ws-head nav button {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .ws-head nav i {
-    width: 12px;
-  }
-  #worksheet b {
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
-  }
-  #record-toggle span {
-    display: none;
-  }
-  #record {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  #record label:nth-child(-n + 2) {
-    max-width: none;
-  }
-  #record label:nth-child(n + 3) {
-    grid-column: 1/-1;
-  }
-  #record label {
-    display: grid;
-    grid-template-columns: 42px 1fr;
+  #worksheet #product {
+    min-height: 166px;
   }
   #worksheet :is(textarea, input:not([type="checkbox"])) {
     font-size: 16px;
@@ -570,79 +514,189 @@
   #problems i {
     display: none;
   }
-  .ws-head nav i {
-    display: none;
-  }
-  .ws-head nav button {
-    font-size: 12px;
-  }
-  .ws-head .ws-tools button {
-    width: 32px;
-    padding: 0;
-  }
-  .ws-head {
-    gap: 5px;
-  }
 }
 @media (max-width: 365px) {
-  #worksheet .ws-head nav b {
-    display: none;
-  }
   .mode button,
   #problems {
     font-size: 11px;
     padding-inline: 4px;
   }
+}
+@media (max-width: 510px) {
+  .ws-title {
+    align-items: start;
+  }
   .ws-title h2 {
-    font-size: 15px;
+    font-size: clamp(14px, 4.25vw, 16px);
   }
   .ws-title button {
-    font-size: 12px;
-    padding: 5px;
+    white-space: nowrap;
   }
-  .ws-title button svg {
+  #example-toggle {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  #example-toggle svg {
     display: none;
   }
-}
-#worksheet-print {
-  display: none;
-}
-@media print {
-  body:has(#worksheet:not([hidden])) > :not(#worksheet-print) {
-    display: none !important;
-  }
-  #worksheet-print:not(:empty) {
-    display: block;
-    background: white;
-    color: #102f59;
-    font-size: 10pt;
-  }
-  #worksheet-print h1 {
-    font-size: 17pt;
-    margin: 0 0 3mm;
-  }
-  #worksheet-print h2 {
-    font-size: 12pt;
-    margin: 5mm 0 2mm;
-    break-after: avoid;
-  }
-  #worksheet-print > div {
-    border-top: 1px solid #bbcee3;
-    min-height: 10mm;
-    padding: 2mm;
-    break-inside: avoid;
-  }
-  #worksheet-print svg {
-    width: 130mm;
-    margin: 3mm auto;
-    break-inside: avoid;
-  }
-  #worksheet-print p {
-    white-space: pre-wrap;
+  .ws-title h2 span + span,
+  .note-pages h3 span + span {
+    word-break: keep-all;
     overflow-wrap: anywhere;
   }
-  :root,
-  body {
-    background: white;
+}
+
+body:has(#notebook[open]) {
+  overflow: hidden;
+}
+#notebook {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #102f59;
+  box-shadow: none;
+  width: min(850px, 94vw);
+  max-width: 94vw;
+  max-height: 94dvh;
+  overflow: visible;
+}
+#notebook::backdrop {
+  background: #071e40a8;
+  backdrop-filter: blur(5px);
+}
+#notebook:has(.note-writing:not([hidden]))::backdrop {
+  background:
+    radial-gradient(ellipse at 50% 45%, #0d4581aa, transparent 64%),
+    linear-gradient(#428cd617 1px, transparent 1px) center/28px 28px,
+    linear-gradient(90deg, #428cd617 1px, transparent 1px) center/28px 28px,
+    #061630;
+}
+.note-writing svg {
+  width: min(100%, 740px, 140dvh);
+  margin: auto;
+  height: auto;
+  stroke: none;
+  overflow: visible;
+  filter: drop-shadow(0 16px 24px #00152f66);
+}
+.note-pencil {
+  filter: drop-shadow(1px 4px 3px #11275942);
+}
+.note-sheet {
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 17px;
+  overflow: hidden;
+  box-shadow: 0 24px 80px #0516323b;
+}
+.note-sheet header,
+.note-sheet footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 26px;
+}
+.note-sheet header {
+  color: white;
+  background: #1466d9;
+}
+.note-sheet h2 {
+  outline: 0;
+  font-size: 18px;
+}
+.note-pages {
+  padding: 2px 32px 28px 54px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(circle at 18px 18px, #b6cce5 0 4px, transparent 4.5px) left
+      top/100% 33px,
+    linear-gradient(90deg, #f0f6ff 35px, #cedeef 35px 36px, transparent 36px);
+}
+.note-pages h3 {
+  display: flex;
+  align-items: baseline;
+  font-size: 16px;
+  gap: 9px;
+  margin: 24px 0 10px;
+  line-height: 1.55;
+  color: #1058b9;
+}
+.note-pages h3 span:first-child {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  border: 2px solid;
+  font: 700 15px/1 system-ui;
+}
+.note-answers > div {
+  padding: 7px 0;
+  font-size: 15px;
+  border-bottom: 1px solid #dfebf8;
+}
+.note-answers strong {
+  font-size: 13px;
+  color: #4c6789;
+}
+.note-answers > svg {
+  margin-top: 15px;
+}
+.note-sheet footer {
+  border-top: 1px solid #dce8f7;
+  justify-content: space-between;
+  padding-block: 14px;
+}
+.note-sheet button {
+  padding: 10px 16px;
+  min-height: 42px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note-writing svg {
+    animation: note-in 0.28s ease-out;
+  }
+  .note-sheet {
+    animation: note-in 0.32s ease-out;
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.95);
+    }
+  }
+}
+@media (max-width: 620px) {
+  .note-pages {
+    padding: 0 14px 18px 36px;
+    background-size:
+      100% 33px,
+      100% 100%;
+    background-position:
+      -7px 0,
+      -12px 0;
+    background-repeat: repeat-y;
+  }
+  .note-pages h3 {
+    font-size: 14px;
+    margin-top: 17px;
+  }
+  .note-answers > div {
+    display: block;
+    font-size: 14px;
+  }
+  .note-answers strong {
+    display: block;
+  }
+  .note-sheet header,
+  .note-sheet footer {
+    padding: 12px;
+  }
+  .note-sheet button {
+    font-size: 12px;
+    padding: 7px 9px;
+    gap: 4px;
   }
 }

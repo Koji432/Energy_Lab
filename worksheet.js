@@ -1,3 +1,5 @@
+import { createNotebook } from "./notebook.js";
+
 const ideas = [
   [
     "発生型",
@@ -18,13 +20,6 @@ const questions = [
   ["誰の問題か", ["自分", "お家の人", "友人", "地域の人"]],
   ["目標の分類", ["生活を便利に", "防災・減災", "安全", "健康・福祉"]],
 ];
-const record = [
-  ["classroom", "組"],
-  ["number", "番"],
-  ["student", "名前"],
-  ["lesson", "学習日"],
-];
-
 function choices([title, options], i) {
   return `<div class="ws-row" role="group" id="group-${i}" aria-labelledby="question-${i}">
     <span id="question-${i}"><b>${i + 2}</b>${title}</span>
@@ -44,22 +39,10 @@ export function createWorksheet(panel, planner, icon, onDesign) {
   const next = icon("arrow");
   panel.innerHTML = `
   <form autocomplete="off">
-    <div class="ws-head">
-      <nav aria-label="問題設定の手順">
-        <button id="discover" aria-controls="ideas" aria-pressed="true"><b>1</b>問題を見つける</button>
-        <i></i>
-        <button id="organize" aria-controls="task" aria-pressed="false"><b>2</b>課題を決める</button>
-      </nav>
-      <div class="ws-tools">
-        <button id="record-toggle" aria-label="学習記録" title="学習記録" aria-expanded="false" aria-controls="record">${icon("person")}<span>学習記録</span></button>
-        <button id="print-sheet" title="印刷" aria-label="印刷">${icon("print")}</button>
-      </div>
-    </div>
-    <div id="record" hidden>${record.map(([key, title], i) => `<label>${title}<input id="${key}" type="${i === 3 ? "date" : "text"}" ${i < 2 ? 'inputmode="numeric"' : ""}></label>`).join("")}</div>
     <div id="ideas">
       <div class="ws-content">
         <div class="ws-title">
-          <h2>身近な問題を見つけよう</h2>
+          <h2 tabindex="-1"><span>1</span><span>問題を見つけて<wbr>解決したいことを考えよう！</span></h2>
           <button id="example-toggle" aria-expanded="false" aria-controls="ws-example">${icon("bulb")}記入例</button>
         </div>
         <p>家庭や学校、地域で、センサを使って負荷を自動でオン・オフすると、何が解決できるでしょうか。</p>
@@ -86,7 +69,7 @@ export function createWorksheet(panel, planner, icon, onDesign) {
     </div>
     <div id="task" hidden>
       <div class="ws-content">
-        <div class="ws-title"><h2>解決したい問題を整理しよう</h2></div>
+        <div class="ws-title"><h2 tabindex="-1"><span>2</span><span>解決したい問題について<wbr>整理しよう</span></h2></div>
         <div class="ws-row">
           <label for="target"><b>1</b>解決したい問題</label>
           <div id="use-idea" hidden>${ideas.map(([name], i) => `<button data-idea="${i}">${name}の案を使う</button>`).join("")}</div>
@@ -97,10 +80,10 @@ export function createWorksheet(panel, planner, icon, onDesign) {
           <label for="solution"><b>6</b>理想の解決策</label>
           <textarea id="solution" placeholder="どんな装置があったら解決できますか？"></textarea>
         </div>
-        <div class="ws-row">
+        <div class="ws-row ws-product">
           <label for="product"><b>7</b>どんな製作品を作るか</label>
           <button id="draw-toggle" aria-controls="drawing" aria-expanded="false">${icon("pen")}図を描く</button>
-          <textarea id="product" placeholder="どこに取り付けて、どのように動作する装置にしますか？"></textarea>
+          <textarea id="product" rows="5" placeholder="どこに取り付けて、どのように動作する装置にしますか？"></textarea>
           <div id="drawing" hidden>
             <svg id="sketch" viewBox="0 0 720 280" role="img" aria-label="製作品のスケッチ"></svg>
             <div class="ws-tools">
@@ -112,7 +95,7 @@ export function createWorksheet(panel, planner, icon, onDesign) {
       </div>
       <div class="plan-foot">
         <button id="back-ideas">${next}戻る</button>
-        <button class="primary" id="next-design">問題解決の設計へ ${next}</button>
+        <button class="primary" id="finish-task">${icon("pen")}入力完了</button>
       </div>
     </div>
   </form>`;
@@ -121,7 +104,7 @@ export function createWorksheet(panel, planner, icon, onDesign) {
     .querySelectorAll("button")
     .forEach((button) => (button.type = "button"));
   panel.querySelector("form").onsubmit = (event) => event.preventDefault();
-  for (const id of ["record-toggle", "example-toggle", "draw-toggle"]) {
+  for (const id of ["example-toggle", "draw-toggle"]) {
     const button = $(id),
       region = $(button.getAttribute("aria-controls"));
     button.onclick = () => {
@@ -162,8 +145,6 @@ export function createWorksheet(panel, planner, icon, onDesign) {
   function page(second) {
     $("ideas").hidden = second;
     $("task").hidden = !second;
-    $("discover").setAttribute("aria-pressed", !second);
-    $("organize").setAttribute("aria-pressed", second);
     if (second) {
       const filled = [];
       useButtons.forEach((button, i) => {
@@ -192,11 +173,13 @@ export function createWorksheet(panel, planner, icon, onDesign) {
       )
         useIdea(filled[0]);
     }
+    $(second ? "task" : "ideas")
+      .querySelector("h2")
+      .focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-  $("next-task").onclick = $("organize").onclick = () => page(true);
-  $("back-ideas").onclick = $("discover").onclick = () => page(false);
-  $("next-design").onclick = onDesign;
+  $("next-task").onclick = () => page(true);
+  $("back-ideas").onclick = () => page(false);
   setupDrawing($("sketch"), $("stroke-undo"), $("stroke-redo"));
 
   const summary = document.createElement("details");
@@ -213,9 +196,9 @@ export function createWorksheet(panel, planner, icon, onDesign) {
     row.append(key, value);
     container.append(row);
   }
-  function showAnswers(container, print) {
+  function showAnswers(container) {
     const add = (title, text) => {
-      if (text || print) describe(container, title, text);
+      if (text) describe(container, title, text);
     };
     add("解決したい問題", answer("target"));
     questions.forEach(([title], i) => {
@@ -234,38 +217,32 @@ export function createWorksheet(panel, planner, icon, onDesign) {
       container.append(svg);
     }
   }
-  // Print both steps, including off-screen lines and any collapsed sketch.
-  const printout = document.createElement("article");
-  printout.id = "worksheet-print";
-  document.body.append(printout);
-  window.addEventListener("beforeprint", () => {
-    if (panel.hidden) return;
-    printout.innerHTML = "<h1>エネルギー変換の技術で問題解決</h1>";
-    const info = document.createElement("p");
-    info.textContent = record
-      .map(([key, title]) => title + "　" + answer(key))
-      .join("　　　");
-    printout.append(info);
-    const heading = (text) => {
-      const h = document.createElement("h2");
-      h.textContent = text;
-      printout.append(h);
-    };
-    heading("1　問題を見つける");
+  const notebook = createNotebook(
+    icon,
+    onDesign,
+    panel.querySelectorAll(".ws-title h2"),
+  );
+  $("finish-task").onclick = () => {
+    const drafts = document.createElement("div");
+    const answers = document.createElement("div");
     ideas.forEach(([title], i) => {
-      describe(printout, title + "の問題", answer("problem-" + i));
-      describe(printout, "作りたい装置", answer("device-" + i));
+      const problem = answer("problem-" + i);
+      const device = answer("device-" + i);
+      if (problem) describe(drafts, title + "の問題", problem);
+      if (device) describe(drafts, title + "の装置", device);
     });
-    heading("2　課題を決める");
-    showAnswers(printout, true);
-  });
-  window.addEventListener("afterprint", () => printout.replaceChildren());
-  $("print-sheet").onclick = () => window.print();
+    showAnswers(answers);
+    if (!drafts.childElementCount && !answers.childElementCount) {
+      $("target").focus();
+      return;
+    }
+    notebook.open(drafts, answers);
+  };
   return {
     showTask() {
       const body = summary.querySelector("div");
       body.replaceChildren();
-      showAnswers(body, false);
+      showAnswers(body);
       if (!body.childElementCount) {
         ideas.forEach(([title], i) => {
           const draft = [answer("problem-" + i), answer("device-" + i)].filter(

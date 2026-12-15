@@ -14,8 +14,6 @@ import { createTester } from "./continuity.js";
 const $ = (id) => document.getElementById(id);
 const paths = {
   search: '<circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/>',
-  person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
-  print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/>',
   pen: '<path d="m4 15 12-12 5 5-12 12-6 1zM14 5l5 5M4 15l5 5"/>',
   alert:
     '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.35" stroke-width="2.4"/>',
