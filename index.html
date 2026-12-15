@@ -9,56 +9,31 @@
     <meta name="apple-mobile-web-app-title" content="設計支援アプリ" />
     <link rel="icon" type="image/png" href="./assets/board-icon.png" />
     <link rel="apple-touch-icon" href="./assets/board-icon.png" />
-    <link rel="stylesheet" href="./style.css?v=8" />
-    <link rel="stylesheet" href="./planner.css?v=8" />
+    <link rel="stylesheet" href="./style.css?v=9" />
+    <link rel="stylesheet" href="./planner.css?v=9" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
-          "./assembly.js": "./assembly.js?v=8",
-          "./planner.js": "./planner.js?v=8",
-          "./scene.js": "./scene.js?v=8",
-          "./models.js": "./models.js?v=8",
-          "./hand.js": "./hand.js?v=8",
-          "./sensors.js": "./sensors.js?v=8",
-          "./flow.js": "./flow.js?v=8",
-          "./continuity.js": "./continuity.js?v=8",
-          "./circuit.js": "./circuit.js?v=8"
+          "./assembly.js": "./assembly.js?v=9",
+          "./planner.js": "./planner.js?v=9",
+          "./scene.js": "./scene.js?v=9",
+          "./models.js": "./models.js?v=9",
+          "./hand.js": "./hand.js?v=9",
+          "./sensors.js": "./sensors.js?v=9",
+          "./flow.js": "./flow.js?v=9",
+          "./continuity.js": "./continuity.js?v=9",
+          "./circuit.js": "./circuit.js?v=9"
         }
       }
     </script>
   </head>
   <body>
     <div id="intro" role="status" aria-label="基板を読み込み中">
-      <div class="intro-art">
-        <picture>
-          <source
-            media="(prefers-reduced-motion: reduce)"
-            srcset="./assets/connect-still.webp"
-          />
-          <img
-            src="./assets/connect-intro.webp"
-            alt=""
-            width="640"
-            height="360"
-            fetchpriority="high"
-          />
-        </picture>
-        <div class="intro-label">
-          <svg viewBox="0 0 90 28" aria-hidden="true">
-            <g id="tracks">
-              <path d="M2 14h82M16 4h30l10 10M34 24h27l10-10" />
-              <circle cx="16" cy="4" r="2.4" />
-              <circle cx="34" cy="24" r="2.4" />
-              <circle cx="84" cy="14" r="2.4" />
-            </g>
-          </svg>
-          <span>Now Loading</span>
-          <svg viewBox="0 0 90 28" aria-hidden="true">
-            <use href="#tracks" />
-          </svg>
-        </div>
-        <span class="intro-activity" aria-hidden="true"></span>
+      <div class="assembly-art">
+        <svg aria-hidden="true" viewBox="-55 -32 110 64"></svg>
+        <strong>Now Loading</strong>
+        <div class="build-meter"></div>
       </div>
       <div id="intro-error" hidden>
         <p>基板を読み込めませんでした。</p>
@@ -158,7 +133,9 @@
       <div class="example-head"><span>制御</span><span>負荷</span></div>
       <div id="examples"></div>
     </dialog>
-    <div id="assembly" role="status" hidden></div>
+    <div id="assembly" role="status" hidden>
+      <div class="assembly-art"></div>
+    </div>
     <noscript
       ><style>
         #intro {
@@ -168,17 +145,21 @@
     >
     <script type="module">
       const intro = document.getElementById("intro");
-      const start = performance.now();
       const reduced = matchMedia("(prefers-reduced-motion: reduce)");
       try {
-        const { initialize } = await import("./app.js?v=8");
-        await initialize();
-        if (!reduced.matches) {
-          // Only the remainder of the one-shot assembly is shown on a fast load.
-          const remaining = 2100 - (performance.now() - start);
-          if (remaining > 0)
-            await new Promise((resolve) => setTimeout(resolve, remaining));
-        }
+        const data = fetch("./assets/board.json").then((response) => {
+          if (!response.ok) throw Error("Board layout unavailable");
+          return response.json();
+        });
+        // Start drawing while the heavier 3D modules and textures load.
+        await Promise.all([
+          Promise.all([import("./assembly.js"), data]).then(
+            ([animation, layout]) => animation.animateStartup(intro, layout),
+          ),
+          Promise.all([import("./app.js?v=9"), data]).then(([app, layout]) =>
+            app.initialize(layout),
+          ),
+        ]);
         document.querySelector("main").inert = false;
         intro.style.pointerEvents = "none";
         if (!reduced.matches && intro.animate) {
@@ -189,7 +170,7 @@
         }
         intro.remove();
       } catch (error) {
-        intro.querySelector(".intro-art").hidden = true;
+        intro.querySelector(".assembly-art").hidden = true;
         intro.setAttribute("role", "alert");
         intro.removeAttribute("aria-label");
         const fallback = document.getElementById("intro-error");

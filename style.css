@@ -638,97 +638,12 @@ body.holding * {
   vertical-align: -0.07em;
 }
 
-#intro {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  background-color: #f6faff;
-  background-image:
-    radial-gradient(ellipse at center, #ffffffde, transparent 66%),
-    radial-gradient(#c6daef 0.85px, transparent 1px);
-  background-size:
-    100% 100%,
-    18px 18px;
-}
-.intro-art {
-  width: min(92vw, 145svh, 570px);
-  text-align: center;
-}
-.intro-art picture,
-.intro-art img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.intro-art img {
-  filter: drop-shadow(0 12px 10px #244a7820);
-}
-.intro-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  font:
-    650 clamp(14px, 3.6vw, 18px) ui-monospace,
-    monospace;
-  color: #164eaa;
-  letter-spacing: 0.13em;
-  white-space: nowrap;
-}
-.intro-label svg {
-  width: min(19vw, 90px);
-  height: auto;
-  stroke: #75adee;
-  stroke-width: 1.4;
-  fill: none;
-}
-.intro-label circle {
-  fill: #2878da;
-  stroke: white;
-}
-.intro-label svg:last-child {
-  transform: scaleX(-1);
-}
-.intro-activity {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  width: 135px;
-  height: 5px;
-  mask: repeating-linear-gradient(90deg, black 0 6px, transparent 6px 9px);
-  margin: 15px auto 0;
-  background: #d7e7fa;
-  border-radius: 5px;
-}
-.intro-activity::before {
-  content: "";
-  display: block;
-  width: 54px;
-  height: 100%;
-  background: linear-gradient(90deg, #91c6ff, #175bcc, #32bdff);
-  border-radius: inherit;
-  animation: intro-signal 1.15s ease-in-out infinite alternate;
-}
-@keyframes intro-signal {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(81px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .intro-activity::before {
-    animation: none;
-    width: 100%;
-  }
-}
 #intro-error {
+  color: #edfaff;
   text-align: center;
 }
 #intro-error button {
+  color: #145db6;
   padding: 8px 14px;
 }
 

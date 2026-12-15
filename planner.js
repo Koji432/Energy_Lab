@@ -24,7 +24,7 @@ export function createPlanner(panel, icon, apply) {
   panel.innerHTML = `
  <div class="plan-body">
  <div class="plan-title">センサ</div>
- <div class="plan-options" id="sensor-choices">${choices(sensors, ([name], id) => `<img alt="" draggable="false" src="./assets/${id}.png?v=8"/>${name}`)}</div>
+ <div class="plan-options" id="sensor-choices">${choices(sensors, ([name], id) => `<img alt="" draggable="false" src="./assets/${id}.png?v=9"/>${name}`)}</div>
  <div class="plan-title">負荷</div>
  <div class="load-line">
   <div class="plan-options" id="load-choices">${choices({ light: "光", sound: "音", both: "光と音" }, (name, id) => (id !== "sound" ? icon("bulb") : "") + (id !== "light" ? icon("music") : "") + name)}</div>
@@ -35,7 +35,7 @@ export function createPlanner(panel, icon, apply) {
   </div>
  </div>
  <div id="led-editor">
-  <div id="leds" aria-label="LEDの位置"></div>
+  <div id="leds" role="group" aria-label="LEDの位置。2つをタップ、またはスライドで入れ替え"></div>
   <div class="plan-options" id="color-choices">${choices(colors, (value, id) => `<span title="${names[id]}" style="--led:${value}"></span>`)}<span id="color-label"></span></div>
  </div>
  <div class="wire-header">
@@ -75,6 +75,109 @@ export function createPlanner(panel, icon, apply) {
     for (const b of byId(group).querySelectorAll("button"))
       b.setAttribute("aria-pressed", b.dataset.value === value);
   };
+  // Slot numbers stay fixed. Only the colors change hands.
+  const list = byId("leds");
+  let swapFrom = null,
+    slide = null;
+  function stopSlide() {
+    if (!slide) return;
+    slide.source.firstElementChild.style.removeProperty("transform");
+    slide.source.classList.remove("moving");
+    slide.target?.classList.remove("destination");
+    slide = null;
+  }
+  function clearSwap() {
+    stopSlide();
+    swapFrom = null;
+    list.classList.remove("swapping");
+  }
+  function exchange(from, to, dragged = false) {
+    clearSwap();
+    [ledColors[from], ledColors[to]] = [ledColors[to], ledColors[from]];
+    focus = to;
+    renderLEDs();
+    if (motion.matches || from === to) return;
+    const a = list.children[from],
+      b = list.children[to];
+    const dx = b.getBoundingClientRect().left - a.getBoundingClientRect().left;
+    function fly(button, distance, height) {
+      button.firstElementChild.animate(
+        [
+          { transform: `translateX(${distance}px)` },
+          { transform: `translate(${distance / 2}px,${height}px) scale(1.2)` },
+          { transform: "none" },
+        ],
+        { duration: 270, easing: "cubic-bezier(.2,.75,.35,1)" },
+      );
+    }
+    fly(a, dx, 9);
+    if (!dragged) fly(b, -dx, -9);
+  }
+  function tapLED(i) {
+    if (swapFrom !== null) return exchange(swapFrom, i);
+    focus = i;
+    if (amount() > 1) {
+      swapFrom = i;
+      list.classList.add("swapping");
+    }
+    renderLEDs();
+  }
+  function slideLED(e) {
+    if (slide?.id !== e.pointerId || amount() < 2) return;
+    const dx = e.clientX - slide.x,
+      dy = e.clientY - slide.y;
+    if (!slide.moved && Math.hypot(dx, dy) < 6) return;
+    slide.moved = true;
+    const source = slide.source;
+    source.classList.add("moving");
+    const lift = e.pointerType === "touch" ? 32 : 21;
+    source.firstElementChild.style.transform = `translate(${dx}px, ${dy - lift}px) scale(1.4)`;
+    slide.target?.classList.remove("destination");
+    slide.target = [...list.children].find((button) => {
+      const r = button.getBoundingClientRect();
+      return (
+        e.clientX >= r.left - 4 &&
+        e.clientX <= r.right + 4 &&
+        e.clientY >= r.top - 12 &&
+        e.clientY <= r.bottom + 12
+      );
+    });
+    if (slide.target !== source) slide.target?.classList.add("destination");
+  }
+  list.onpointerdown = (e) => {
+    const source = e.target.closest("button");
+    if (!source || !e.isPrimary || e.button !== 0 || slide) return;
+    source.firstElementChild
+      .getAnimations()
+      .forEach((animation) => animation.cancel());
+    source.setPointerCapture(e.pointerId);
+    slide = { source, id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  list.onpointermove = slideLED;
+  list.onpointerup = (e) => {
+    if (slide?.id !== e.pointerId) return;
+    slideLED(e);
+    const { source, moved, target } = slide;
+    stopSlide();
+    if (!moved) tapLED(+source.dataset.index);
+    else if (target)
+      exchange(+source.dataset.index, +target.dataset.index, true);
+    else clearSwap();
+  };
+  list.onpointercancel = list.onlostpointercapture = (e) => {
+    if (slide?.id === e.pointerId) clearSwap();
+  };
+  list.onclick = (e) => {
+    const button = e.target.closest("button");
+    if (button && e.detail === 0) tapLED(+button.dataset.index);
+  };
+  panel.addEventListener(
+    "click",
+    (e) => {
+      if (!list.contains(e.target)) clearSwap();
+    },
+    true,
+  );
   function renderLEDs() {
     const hidden = mode === "sound";
     byId("quantity").hidden = byId("led-editor").hidden = hidden;
@@ -85,16 +188,13 @@ export function createPlanner(panel, icon, apply) {
     byId("more").disabled = amount() >= limit();
     selected("color-choices", ledColors[focus]);
     byId("color-label").textContent = names[ledColors[focus]];
-    const list = byId("leds");
     while (list.children.length > amount()) list.lastChild.remove();
     for (let i = 0; i < amount(); i++) {
       const b = list.children[i] || document.createElement("button");
       if (!b.parentNode) {
         b.innerHTML = "<i></i>" + (i + 1);
-        b.onclick = () => {
-          focus = i;
-          renderLEDs();
-        };
+        b.dataset.index = i;
+        b.title = "2つのLEDをタップ、またはスライドで入れ替え";
         list.append(b);
       }
       b.setAttribute(
@@ -303,6 +403,7 @@ export function createPlanner(panel, icon, apply) {
   render();
   return {
     cancel() {
+      clearSwap();
       pending = null;
       cancelDrag();
       render();

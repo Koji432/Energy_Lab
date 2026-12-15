@@ -43,7 +43,7 @@ export function liftPart({
   );
   hidden.forEach((c) => (c.visible = false));
   const image = document.createElement("img");
-  image.src = "./assets/" + type + ".png?v=8";
+  image.src = "./assets/" + type + ".png?v=9";
   image.alt = "";
   image.className = "held-image";
   document.body.append(image);

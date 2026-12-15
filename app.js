@@ -316,7 +316,7 @@ function catalog() {
     b.innerHTML =
       '<img draggable="false" alt="" src="./assets/' +
       type +
-      '.png?v=8"><span><strong>' +
+      '.png?v=9"><span><strong>' +
       name +
       '</strong></span><i aria-hidden="true">' +
       (available(doc.board, type).length ? "＋" : "") +
@@ -563,7 +563,7 @@ const planner = createPlanner($("planner"), icon, async (board) => {
     openBoard("My基板", board);
   } finally {
     $("assembly").hidden = true;
-    $("assembly").replaceChildren();
+    $("assembly").firstElementChild.replaceChildren();
     main.inert = false;
   }
   $("run").focus({ preventScroll: true });
@@ -615,10 +615,7 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopSound();
 });
-export async function initialize() {
-  const res = await fetch("./assets/board.json");
-  if (!res.ok) throw Error();
-  const data = await res.json();
+export async function initialize(data) {
   boardData = data;
   testBoard = createTester(data.pins);
   view = await createView($("stage"), data, (event, value) => {

@@ -1,4 +1,5 @@
-import { footprints } from "./circuit.js";
+import { buildCircuit, footprints } from "./circuit.js";
+import { createTester } from "./continuity.js";
 
 const lightColors = {
   led: "#ff5454",
@@ -7,8 +8,26 @@ const lightColors = {
   limeLed: "#a1ff47",
 };
 
+// This preview never writes to the student's board.
+export function animateStartup(host, data) {
+  const preview = buildCircuit(
+    "light",
+    true,
+    ["whiteLed", "led", "yellowLed", "limeLed", "whiteLed"],
+    false,
+  );
+  const { routes } = createTester(data.pins)(preview, true);
+  return animateAssembly(host, data, preview, routes, "Now Loading");
+}
+
 // Project the selected board's real pad coordinates and the tester's closed paths.
-export async function animateAssembly(host, data, board, routes) {
+export async function animateAssembly(
+  host,
+  data,
+  board,
+  routes,
+  label = "設計作成中",
+) {
   const slots = footprints(data);
   const dot = ([x, y], r) => `<circle cx="${x}" cy="${-y}" r="${r}"/>`;
   const traces = routes
@@ -28,6 +47,10 @@ export async function animateAssembly(host, data, board, routes) {
       let symbol;
       if (lightColors[type])
         symbol = `<circle r="2.65"/><circle r="1.8" fill="${lightColors[type]}" stroke="none"/>`;
+      else if (type === "lead")
+        symbol = slot.startsWith("JP")
+          ? '<path stroke="white" stroke-width="1" d="M0 -2.5v5"/>'
+          : '<path stroke="white" stroke-width="1" d="M0 -5q0 4-4 4M0 5q0-4-4-4"/>';
       else if (type === "holder")
         symbol =
           '<circle r="11.3"/><circle r="9.6"/><path d="M-2 0h4M0 -2v4"/>';
@@ -47,7 +70,8 @@ export async function animateAssembly(host, data, board, routes) {
       return `<g transform="translate(${x} ${y})"><g class="device" style="--place:${Math.round(320 + (x + 48) * 12)}ms">${symbol}</g></g>`;
     })
     .join("");
-  host.innerHTML = `<div class="assembly-art">
+  const art = host.querySelector(".assembly-art");
+  art.innerHTML = `
  <svg viewBox="-55 -32 110 64" aria-hidden="true">
  <defs><pattern id="microgrid" width="3" height="3" patternUnits="userSpaceOnUse"><circle r=".13" cx="1" cy="1" fill="#459bea"/></pattern>
  <linearGradient id="panel-tint" x2="1" y2="1"><stop stop-color="#11498e"/><stop offset="1" stop-color="#081f4e"/></linearGradient></defs>
@@ -64,9 +88,8 @@ export async function animateAssembly(host, data, board, routes) {
  <g fill="#093677" stroke="#adf5ff">${devices}</g>
  <path class="beam" d="M-49 -27v54" />
  </svg>
- <strong>設計作成中</strong><div class="build-meter"></div>
- </div>`;
+ <strong>${label}</strong><div class="build-meter"></div>`;
   host.hidden = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  await new Promise((resolve) => setTimeout(resolve, reduced ? 300 : 2050));
+  await new Promise((resolve) => setTimeout(resolve, reduced ? 300 : 2100));
 }

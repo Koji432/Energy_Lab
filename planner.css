@@ -482,6 +482,54 @@
     inset 0 -3px #0a32611c,
     0 1px 3px #18326314;
 }
+img[src*="/lead.png"] {
+  filter: drop-shadow(0 1px 1px #1a365a96);
+}
+#leds button {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#leds button:not(:only-child) {
+  cursor: grab;
+}
+#leds.swapping button[aria-pressed="false"] {
+  border: 1px dashed #5094ed;
+  background: #eaf4ff;
+}
+#leds.swapping button[aria-pressed="true"]::after {
+  content: "⇄";
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  background: #186ce0;
+  color: white;
+  border-radius: 10px;
+  font: bold 14px/17px system-ui;
+  width: 20px;
+}
+#leds button,
+#leds i {
+  position: relative;
+}
+#leds i {
+  z-index: 1;
+  pointer-events: none;
+}
+#leds button.moving {
+  cursor: grabbing;
+  z-index: 2;
+  transform: none;
+}
+#leds .moving i {
+  filter: drop-shadow(0 3px 3px #163c7555);
+}
+#led-editor #leds button.destination {
+  background: #d4eaff;
+  box-shadow: 0 0 0 2px #186ce0;
+  border-color: white;
+}
+#intro,
 #assembly {
   position: fixed;
   inset: 0;
@@ -638,6 +686,10 @@
       opacity: 1;
       stroke: white;
     }
+  }
+  #intro .beam {
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
   .beam {
     animation: scan 1.3s 0.22s linear both;

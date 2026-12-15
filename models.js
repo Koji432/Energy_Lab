@@ -6,6 +6,7 @@ const black = material(0x202329),
   graphite = material(0x101318),
   steel = material(0xcdd1cf, 0.88, 0.23),
   gold = material(0xb38d47, 0.68),
+  insulation = material(0xffffff),
   blue = material(0x2053a5),
   white = material(0xe9ebdd),
   red = material(0x981d1a);
@@ -87,6 +88,7 @@ export const sharedMaterials = new Set([
   steel,
   gold,
   blue,
+  insulation,
   white,
   red,
 ]);
@@ -351,7 +353,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
           [...pins[1], 1.2],
         ],
         0.54,
-        blue,
+        insulation,
       );
     } else {
       // Two exposed contacts. The ends meet only while the sensor is closed.
@@ -368,7 +370,7 @@ export function model(type, absolutePins, { active = false, sw = false } = {}) {
             end,
           ].map((q) => V(...q)),
         );
-        add(new T.TubeGeometry(curve, 24, 0.55, 12, false), blue);
+        add(new T.TubeGeometry(curve, 24, 0.55, 12, false), insulation);
         wire([end, [-7, side * gap, 6]], 0.24, gold);
       });
     }
