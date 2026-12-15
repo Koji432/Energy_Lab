@@ -1,3 +1,4 @@
+import { animateAssembly } from "./assembly.js";
 import { createPlanner } from "./planner.js";
 import { createView } from "./scene.js";
 import {
@@ -298,7 +299,7 @@ function categories() {
       render();
     });
     b.innerHTML =
-      icon(["battery", "circuit", "bulb", "switch", "parts"][i]) + name;
+      icon(["battery", "bulb", "switch", "circuit", "parts"][i]) + name;
     b.setAttribute("aria-pressed", i === category);
     nav.append(b);
   }
@@ -315,7 +316,7 @@ function catalog() {
     b.innerHTML =
       '<img draggable="false" alt="" src="./assets/' +
       type +
-      '.png?v=7"><span><strong>' +
+      '.png?v=8"><span><strong>' +
       name +
       '</strong></span><i aria-hidden="true">' +
       (available(doc.board, type).length ? "＋" : "") +
@@ -535,21 +536,42 @@ $("fit").onclick = () => {
   viewButtons("3D");
 };
 const modal = $("modal");
+let boardData;
+function showEditor(editing) {
+  if (gesture) finishDrag(null);
+  if (!editing) select(null);
+  $("planner").hidden = editing;
+  $("editor").hidden = !editing;
+  $("design").setAttribute("aria-pressed", !editing);
+  $("board-mode").setAttribute("aria-pressed", editing);
+  if (!editing) planner.cancel();
+  window.scrollTo(0, 0);
+}
 function openBoard(name, board) {
+  showEditor(true);
   commit({ name, board: { ...board } });
   view.reset();
   viewButtons("3D");
-  window.scrollTo(0, 0);
 }
-const planner = createPlanner($("planner"), icon, (board) =>
-  openBoard("My基板", board),
-);
+const planner = createPlanner($("planner"), icon, async (board) => {
+  const main = document.querySelector("main");
+  if (main.inert) return;
+  main.inert = true;
+  try {
+    const result = testBoard(board, !!board.SENSOR2);
+    await animateAssembly($("assembly"), boardData, board, result.routes);
+    openBoard("My基板", board);
+  } finally {
+    $("assembly").hidden = true;
+    $("assembly").replaceChildren();
+    main.inert = false;
+  }
+  $("run").focus({ preventScroll: true });
+});
 $("problems").onclick = () => modal.showModal();
 $("close").onclick = () => modal.close();
-$("design").onclick = () => {
-  select(null);
-  planner.open(doc.board);
-};
+$("design").onclick = () => showEditor(false);
+$("board-mode").onclick = () => showEditor(true);
 for (const [name, board] of examples) {
   const b = btn("", () => {
     modal.close();
@@ -572,7 +594,11 @@ for (const [name, board] of examples) {
   $("examples").append(b);
 }
 document.addEventListener("keydown", (e) => {
-  if (!view || modal.open || $("planner").open) return;
+  if (!view || modal.open || !$("assembly").hidden) return;
+  if (!$("planner").hidden) {
+    if (e.key === "Escape") planner.cancel();
+    return;
+  }
   if (gesture) {
     if (e.key === "Escape") {
       finishDrag(null);
@@ -593,6 +619,7 @@ export async function initialize() {
   const res = await fetch("./assets/board.json");
   if (!res.ok) throw Error();
   const data = await res.json();
+  boardData = data;
   testBoard = createTester(data.pins);
   view = await createView($("stage"), data, (event, value) => {
     if (event === "stimulus") changeStimulus(value);

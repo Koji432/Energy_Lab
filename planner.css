@@ -5,11 +5,6 @@
   flex: 1 1 20%;
   font-size: clamp(10px, 1.4vw, 12px);
 }
-#design {
-  background: #fff;
-  color: var(--blue);
-  box-shadow: 0 1px 4px #1035651b;
-}
 #modal {
   color: #173b6a;
 }
@@ -63,37 +58,44 @@
     gap: 2px;
   }
 }
-#planner {
-  max-width: min(760px, 96vw);
-  max-height: 96dvh;
-  padding: 0;
-  color: #102f59;
-  box-shadow: 0 22px 90px #0f327c38;
-  border: 1px solid #e2edff;
-  border-radius: 20px;
+#planner,
+.page-head {
+  max-width: 948px;
+  margin-inline: auto;
 }
-#planner::backdrop {
-  background: rgba(12, 39, 81, 0.36);
-  backdrop-filter: blur(6px);
+.page-head {
+  justify-content: space-between;
 }
-#planner .dialog-head {
-  margin: 0;
-  border-bottom: 1px solid #e2ebf8;
-  padding: 15px 24px;
+.mode button {
+  height: 38px;
+  font-size: 15px;
+  gap: 9px;
 }
-#planner h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
+.mode button[aria-pressed="true"] {
+  background: #1466d9;
+  color: white;
+  box-shadow: 0 2px 6px #1251a02e;
 }
-#planner h2 svg {
+.mode svg {
+  width: 18px;
+  height: 18px;
+}
+#problems {
+  padding: 9px 14px;
   color: var(--blue);
-  width: 24px;
-  height: 24px;
+}
+#planner {
+  background: white;
+  color: #102f59;
+  border-radius: 19px;
+  box-shadow: 0 10px 40px #194b8f0c;
+  border: 1px solid #d5e4f5;
+}
+.history {
+  margin-right: 10px;
 }
 .plan-body {
-  padding: 18px 24px 20px;
+  padding: 24px 28px 20px;
 }
 .plan-title,
 .wire-header strong {
@@ -102,6 +104,7 @@
   color: #436286;
 }
 .plan-title {
+  font-size: 14px;
   font-weight: 700;
   margin-bottom: 9px;
 }
@@ -228,42 +231,30 @@
   stroke-linecap: round;
   fill: none;
 }
-.stub {
-  stroke: #82afe4;
-  stroke-width: 3;
-  stroke-dasharray: 3 6;
-}
-.wire-edge {
-  stroke: #f2f7ff;
-  stroke-width: 11;
-}
-.return-wire {
-  stroke: #83a6cc;
-  stroke-width: 3;
-}
 .on-wire {
-  stroke: #2074ef;
+  stroke: #1574f5;
   stroke-width: 4.5;
+  filter: drop-shadow(0 1px 4px #2888f25e);
 }
-.pulse {
-  stroke: #8cfdff;
-  stroke-width: 3;
-  stroke-dasharray: 10 38;
+.hit-wire {
+  stroke: transparent;
+  stroke-width: 28px;
+  pointer-events: stroke;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pulse {
-    animation: send-pulse 1.2s linear infinite;
-  }
-  @keyframes send-pulse {
-    to {
-      stroke-dashoffset: -96;
-    }
-  }
+#links:has(.hit-wire:hover) .on-wire {
+  stroke: #005ad4;
+  stroke-width: 6;
+}
+#spark {
+  fill: #adfaff;
+  stroke: none;
 }
 #wiring .terminal {
   position: relative;
   padding: 0 10px;
-  height: 55px;
+  height: 60px;
   cursor: crosshair;
   border-radius: 12px;
   color: #3a577a;
@@ -327,7 +318,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 16px 24px;
+  padding: 16px 28px;
 }
 #apply-plan {
   height: 44px;
@@ -345,16 +336,6 @@
   font-weight: 600;
 }
 @media (max-width: 620px) {
-  #planner .dialog-head,
-  .plan-foot {
-    padding: 12px 14px;
-  }
-  #planner h2 {
-    font-size: 16px;
-  }
-  .plan-body {
-    padding: 14px;
-  }
   #sensor-choices {
     gap: 5px;
     margin-bottom: 14px;
@@ -363,17 +344,14 @@
     flex-direction: column;
     padding: 0;
     font-size: clamp(10px, 2.9vw, 13px);
-    height: 74px;
+    height: 68px;
     gap: 0;
   }
   #sensor-choices img {
     width: 52px;
     height: 43px;
   }
-  .load-line {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
+
   #load-choices button {
     flex: 1;
     min-width: 0;
@@ -418,7 +396,6 @@
   }
 }
 @media (max-height: 640px) {
-  #planner .dialog-head,
   .plan-foot {
     padding-block: 8px;
   }
@@ -440,7 +417,7 @@
   }
 }
 
-/* The short wire ends are also part of the touch target. */
+/* Enlarge the grab area around each terminal. */
 .terminal::after {
   content: "";
   position: absolute;
@@ -453,4 +430,402 @@
 }
 .terminal.right::after {
   right: 100%;
+}
+#quantity,
+#leds,
+#led-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#quantity button {
+  width: 36px;
+  height: 36px;
+  color: var(--blue);
+  font-size: 20px;
+}
+#amount {
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  min-width: 74px;
+}
+#led-editor {
+  background: #f5f9ff;
+  border: 1px solid #e3edf9;
+  border-radius: 12px;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 10px 12px;
+}
+#leds button {
+  height: 38px;
+  min-width: 49px;
+  padding-inline: 8px;
+  gap: 6px;
+  color: #376192;
+}
+#leds button[aria-pressed="true"] {
+  border-color: #186ce0;
+  color: #145ac9;
+  box-shadow: 0 0 0 1px #186ce0;
+}
+#leds i {
+  display: inline-block;
+  width: 14px;
+  height: 16px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(125deg, #ffffffcc, transparent 50%), var(--led);
+  border: 1px solid #172e6338;
+  box-shadow:
+    inset 0 -3px #0a32611c,
+    0 1px 3px #18326314;
+}
+#assembly {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 42%, #0d4581aa, transparent 63%),
+    linear-gradient(#428cd610 1px, transparent 1px) center / 28px 28px,
+    linear-gradient(90deg, #428cd610 1px, transparent 1px) center/28px 28px,
+    #061630;
+}
+.assembly-art {
+  width: min(620px, 86vw, 110svh);
+  text-align: center;
+  color: #edfaff;
+}
+.assembly-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  stroke: none;
+  stroke-width: 0.32;
+  fill: none;
+  overflow: visible;
+}
+.brackets {
+  stroke: #4abfff;
+}
+.assembly-traces {
+  stroke: #5cf4ff;
+  stroke-width: 0.52;
+  filter: drop-shadow(0 0 0.7px #31dcff);
+}
+.beam {
+  stroke: #adffff;
+  filter: drop-shadow(0 0 1px #5fffff);
+  opacity: 0;
+}
+.assembly-art strong {
+  font-size: clamp(16px, 2vw, 22px);
+  display: block;
+  letter-spacing: 0.2em;
+  margin: 18px auto;
+}
+.build-meter {
+  width: 180px;
+  height: 6px;
+  background: #245284;
+  mask: repeating-linear-gradient(90deg, black 0 7px, transparent 7px 10px);
+  margin: auto;
+}
+.build-meter::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #64e8ff;
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #planner:not([hidden]),
+  #editor:not([hidden]) {
+    animation: page-in 0.32s ease-out;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(10px);
+    }
+  }
+  .plan-options button,
+  #apply-plan,
+  #leds button {
+    transition:
+      transform 0.16s,
+      box-shadow 0.16s,
+      border-color 0.16s,
+      background 0.16s;
+  }
+  .plan-options button:active,
+  #apply-plan:active,
+  #leds button:active {
+    transform: scale(0.96);
+  }
+  #sensor-choices img {
+    transition: transform 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  #sensor-choices button:is(:hover, [aria-pressed="true"]) img {
+    transform: scale(1.13) translateY(-2px);
+  }
+  #leds button,
+  #led-editor:not([hidden]) {
+    animation: pop-in 0.28s ease-out;
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0.25;
+      transform: scale(0.9);
+    }
+  }
+  .terminal.targetable i,
+  .terminal.snap i {
+    animation: socket-wave 1.1s ease-out infinite;
+  }
+  @keyframes socket-wave {
+    from {
+      box-shadow: 0 0 0 0 #1479f999;
+    }
+    to {
+      box-shadow: 0 0 0 12px #1479f900;
+    }
+  }
+  #apply-plan:enabled {
+    animation: pop-in 0.26s ease-out;
+  }
+  #assembly:not([hidden]) {
+    animation: enter-build 0.21s ease-out;
+  }
+  @keyframes enter-build {
+    from {
+      opacity: 0.1;
+    }
+  }
+  .assembly-art svg {
+    animation: board-arrive 0.42s ease-out;
+  }
+  @keyframes board-arrive {
+    from {
+      opacity: 0;
+      transform: perspective(650px) rotateX(23deg) scale(0.93);
+    }
+  }
+  .assembly-traces polyline {
+    stroke-dasharray: 100;
+    animation: etch 1.25s var(--start) ease-in-out both;
+  }
+  @keyframes etch {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .device {
+    animation: solder 0.36s var(--place) ease-out both;
+  }
+  @keyframes solder {
+    from {
+      opacity: 0;
+      transform: translateY(-3px) scale(1.25);
+    }
+    50% {
+      opacity: 1;
+      stroke: white;
+    }
+  }
+  .beam {
+    animation: scan 1.3s 0.22s linear both;
+  }
+  @keyframes scan {
+    0% {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    10%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(98px);
+      opacity: 0;
+    }
+  }
+  .build-meter::before {
+    animation: progress 1.85s both;
+  }
+  @keyframes progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+@media (max-width: 720px) {
+  .plan-body,
+  .plan-foot {
+    padding: 14px;
+  }
+  .page-head {
+    gap: 6px;
+    min-height: 68px;
+  }
+  .mode button,
+  #problems {
+    padding: 0 9px;
+    font-size: 13px;
+    gap: 5px;
+    height: 35px;
+  }
+  .mode svg,
+  #problems svg {
+    width: 15px;
+    height: 15px;
+  }
+  #leds {
+    gap: 5px;
+  }
+  #leds button {
+    min-width: 41px;
+    padding-inline: 6px;
+  }
+  .panel-head {
+    min-height: 55px;
+    height: auto;
+    padding-block: 6px;
+  }
+  .title-group {
+    gap: 4px;
+  }
+  .title-group h2 {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .history {
+    gap: 4px;
+    margin-right: 4px;
+  }
+  .history .square {
+    width: 30px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 620px) {
+  #led-editor {
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px;
+  }
+  #quantity {
+    margin-top: 2px;
+    justify-content: center;
+    gap: 6px;
+  }
+  #leds button {
+    min-width: 43px;
+  }
+  #load-choices {
+    width: 100%;
+  }
+  .load-line {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #amount {
+    font-size: 13px;
+  }
+  #wiring .terminal {
+    height: 51px;
+  }
+
+  .plan-foot {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 420px) {
+  main {
+    padding-inline: 10px;
+  }
+  .mode button,
+  #problems {
+    font-size: 12px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .mode button {
+    height: 32px;
+  }
+  .page-head {
+    min-height: 57px;
+  }
+  .plan-body {
+    padding: 12px 10px;
+  }
+  .plan-title {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  #leds button {
+    padding-inline: 4px;
+  }
+  #sensor-choices {
+    margin-bottom: 12px;
+  }
+  #wiring {
+    padding-block: 14px;
+    row-gap: 24px;
+  }
+  .doc-icon {
+    display: none;
+  }
+  #run {
+    font-size: 12px;
+    padding: 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  .mode svg,
+  #problems svg {
+    display: none;
+  }
+  #leds button {
+    min-width: 37px;
+  }
+  .title-group h2 {
+    font-size: 12px;
+  }
+}
+@media (max-height: 760px) and (min-width: 621px) {
+  .page-head {
+    min-height: 65px;
+  }
+  .plan-body {
+    padding-block: 14px;
+  }
+  .plan-foot {
+    padding-block: 10px;
+  }
+  #wiring {
+    padding-block: 19px;
+    row-gap: 26px;
+  }
+  #wiring .terminal {
+    height: 52px;
+  }
+  #sensor-choices {
+    margin-bottom: 12px;
+  }
+  .wire-header {
+    margin: 9px 0 6px;
+  }
 }

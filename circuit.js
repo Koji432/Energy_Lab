@@ -1,4 +1,4 @@
-export const groups = ["電源", "制御", "負荷", "スイッチ", "そのほか"];
+export const groups = ["電源", "負荷", "スイッチ", "制御", "そのほか"];
 const ledSlots = ["LED1", "LED2", "LED3", "LED4", "LED5"];
 // Adjacent pairs of the four identical tracks on the right of the board.
 export const banks = ["", "2", "3"].map((suffix, i) => ({
@@ -11,25 +11,25 @@ export const parts = {
   holder: ["電池ホルダー", [0], ["E1"]],
   cell: ["ボタン電池", [0], ["CELL"]],
   fuse: ["リセッタブルヒューズ", [4], ["F1"]],
-  slide: ["スライドスイッチ", [3], ["SW1"]],
+  slide: ["スライドスイッチ", [2], ["SW1"]],
   resistor: ["抵抗器", [4], ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]],
-  led: ["赤色LED", [2], ledSlots],
-  whiteLed: ["白色LED", [2], ledSlots],
-  yellowLed: ["黄色LED", [2], ledSlots],
-  limeLed: ["黄緑LED", [2], ledSlots],
+  led: ["赤色LED", [1], ledSlots],
+  whiteLed: ["白色LED", [1], ledSlots],
+  yellowLed: ["黄色LED", [1], ledSlots],
+  limeLed: ["黄緑LED", [1], ledSlots],
   motor: ["振動モータ", [], ["M"]],
-  music: ["オルゴールIC", [2], banks.map((b) => b.ic)],
-  piezo: ["圧電スピーカ", [2], banks.map((b) => b.speaker)],
-  transistor: ["トランジスタ", [1], ["TR1"]],
-  trimmer: ["半固定抵抗器", [1], ["VR1", "VR2"]],
-  light: ["光センサ", [1], ["SENSOR1", "SENSOR2"]],
-  reed: ["リードスイッチ", [1], ["SENSOR1", "SENSOR2"]],
+  music: ["オルゴールIC", [1], banks.map((b) => b.ic)],
+  piezo: ["圧電スピーカ", [1], banks.map((b) => b.speaker)],
+  transistor: ["トランジスタ", [3], ["TR1"]],
+  trimmer: ["半固定抵抗器", [3], ["VR1", "VR2"]],
+  light: ["光センサ", [3], ["SENSOR1", "SENSOR2"]],
+  reed: ["リードスイッチ", [3], ["SENSOR1", "SENSOR2"]],
   lead: [
     "リード線",
     [4],
     [...banks.map((b) => b.jumper), "SENSOR1", "SENSOR2"],
   ],
-  tilt: ["傾斜スイッチ", [1], ["SENSOR1", "SENSOR2"]],
+  tilt: ["傾斜スイッチ", [3], ["SENSOR1", "SENSOR2"]],
 };
 export const names = Object.fromEntries(
   Object.entries(parts).map(([key, [name]]) => [key, name]),
@@ -49,13 +49,22 @@ export const sensors = {
   tilt: ["傾きセンサ", "水平に戻る", "傾く"],
   lead: ["接触センサ", "リード線が離れる", "リード線が触れる"],
 };
-export function buildCircuit(sensor, high, led, music, bank = banks[0]) {
+export const ledLimit = (music) => (music ? 3 : 5);
+export function buildCircuit(sensor, high, leds, music, bank) {
+  const colors = Array.isArray(leds) ? leds : leds ? [leds] : [];
+  if (colors.length > ledLimit(music))
+    throw new RangeError("LED capacity exceeded");
+  // Each LED needs its own track and resistor. Reserve the next pair for audio.
+  bank ??= banks[Math.max(0, colors.length - 1)];
   const board = {
     ...common,
     [high ? "SENSOR2" : "SENSOR1"]: sensor,
     [high ? "VR1" : "VR2"]: "trimmer",
   };
-  if (led) Object.assign(board, { R3: "resistor", LED1: led });
+  colors.forEach((color, i) => {
+    board["R" + (i + 3)] = "resistor";
+    board[ledSlots[i]] = color;
+  });
   if (music)
     Object.assign(board, {
       [bank.ic]: "music",

@@ -1,4 +1,4 @@
-import { banks, buildCircuit, sensors, names } from "./circuit.js";
+import { buildCircuit, sensors, names, ledLimit } from "./circuit.js";
 
 const colors = {
   whiteLed: "#ffffff",
@@ -12,8 +12,8 @@ const modes = {
   both: ["点灯して鳴る", "消灯して止まる"],
 };
 
-export function createPlanner(dialog, icon, apply) {
-  const byId = (id) => dialog.querySelector("#" + id);
+export function createPlanner(panel, icon, apply) {
+  const byId = (id) => panel.querySelector("#" + id);
   const choices = (items, render) =>
     Object.entries(items)
       .map(
@@ -21,18 +21,22 @@ export function createPlanner(dialog, icon, apply) {
           `<button data-value="${id}">${render(item, id)}</button>`,
       )
       .join("");
-  dialog.innerHTML = `
- <div class="dialog-head">
-  <h2 id="plan-title">${icon("gear")}問題解決の設計</h2>
-  <button id="dismiss" class="square" aria-label="閉じる">${icon("close")}</button>
- </div>
+  panel.innerHTML = `
  <div class="plan-body">
  <div class="plan-title">センサ</div>
- <div class="plan-options" id="sensor-choices">${choices(sensors, ([name], id) => `<img alt="" draggable="false" src="./assets/${id}.png?v=7"/>${name}`)}</div>
+ <div class="plan-options" id="sensor-choices">${choices(sensors, ([name], id) => `<img alt="" draggable="false" src="./assets/${id}.png?v=8"/>${name}`)}</div>
  <div class="plan-title">負荷</div>
  <div class="load-line">
- <div class="plan-options" id="load-choices">${choices({ light: "光", sound: "音", both: "光と音" }, (name, id) => (id !== "sound" ? icon("bulb") : "") + (id !== "light" ? icon("music") : "") + name)}</div>
- <div class="plan-options" id="color-choices">${choices(colors, (value, id) => `<span title="${names[id]}" style="--led:${value}"></span>`)}<span id="color-label"></span></div>
+  <div class="plan-options" id="load-choices">${choices({ light: "光", sound: "音", both: "光と音" }, (name, id) => (id !== "sound" ? icon("bulb") : "") + (id !== "light" ? icon("music") : "") + name)}</div>
+  <div id="quantity">
+    <button id="fewer" aria-label="LEDを減らす">−</button>
+    <output id="amount"></output>
+    <button id="more" aria-label="LEDを増やす">＋</button>
+  </div>
+ </div>
+ <div id="led-editor">
+  <div id="leds" aria-label="LEDの位置"></div>
+  <div class="plan-options" id="color-choices">${choices(colors, (value, id) => `<span title="${names[id]}" style="--led:${value}"></span>`)}<span id="color-label"></span></div>
  </div>
  <div class="wire-header">
   <strong>制御</strong>
@@ -40,124 +44,194 @@ export function createPlanner(dialog, icon, apply) {
   <strong>負荷の動作</strong>
  </div>
  <div id="wiring">
- <svg id="links" aria-hidden="true"></svg>
- ${["left", "right"].map((side) => [0, 1].map((row) => `<button class="terminal ${side}" data-side="${side}" data-row="${row}"><span></span><i></i></button>`).join("")).join("")}
+  <svg id="links" aria-hidden="true">
+    <path id="connection" class="on-wire"/>
+    <path class="hit-wire"/>
+    <circle id="spark" r="3" visibility="hidden"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#connection"/></animateMotion></circle>
+  </svg>
+  ${["left", "right"].map((side) => [0, 1].map((row) => `<button class="terminal ${side}" data-side="${side}" data-row="${row}"><span></span><i></i></button>`).join("")).join("")}
  </div>
  </div>
  <div class="plan-foot">
   <div role="status" id="rule"></div>
   <button class="primary" id="apply-plan">My基板に反映 ${icon("arrow")}</button>
  </div>`;
-  let sensor, mode, color, high, bank, pending, drag;
+  let sensor = "light",
+    mode = "light",
+    focus = 0,
+    count = 1;
+  // Keep the exact two endpoints the student chose, including OFF actions.
+  let link = null,
+    pending = null,
+    drag = null;
+  const ledColors = ["whiteLed"];
   const area = byId("wiring"),
-    svg = byId("links"),
+    path = byId("connection"),
     ends = [...area.querySelectorAll(".terminal")];
-  const left = ends.slice(0, 2),
-    right = ends.slice(2);
-  const hasLight = () => mode !== "sound";
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const limit = () => ledLimit(mode === "both");
+  const amount = () => Math.min(count, limit());
   const selected = (group, value) => {
-    for (const button of byId(group).querySelectorAll("button"))
-      button.setAttribute("aria-pressed", button.dataset.value === value);
+    for (const b of byId(group).querySelectorAll("button"))
+      b.setAttribute("aria-pressed", b.dataset.value === value);
   };
+  function renderLEDs() {
+    const hidden = mode === "sound";
+    byId("quantity").hidden = byId("led-editor").hidden = hidden;
+    if (hidden) return;
+    focus = Math.min(focus, amount() - 1);
+    byId("amount").textContent = "LED " + amount() + " / " + limit();
+    byId("fewer").disabled = amount() === 1;
+    byId("more").disabled = amount() >= limit();
+    selected("color-choices", ledColors[focus]);
+    byId("color-label").textContent = names[ledColors[focus]];
+    const list = byId("leds");
+    while (list.children.length > amount()) list.lastChild.remove();
+    for (let i = 0; i < amount(); i++) {
+      const b = list.children[i] || document.createElement("button");
+      if (!b.parentNode) {
+        b.innerHTML = "<i></i>" + (i + 1);
+        b.onclick = () => {
+          focus = i;
+          renderLEDs();
+        };
+        list.append(b);
+      }
+      b.setAttribute(
+        "aria-label",
+        "LED " + (i + 1) + " " + names[ledColors[i]],
+      );
+      b.setAttribute("aria-pressed", i === focus);
+      b.style.setProperty("--led", colors[ledColors[i]]);
+    }
+  }
+  for (const change of [-1, 1]) {
+    byId(change === 1 ? "more" : "fewer").onclick = () => {
+      const n = amount() + change;
+      if (n < 1 || n > limit()) return;
+      if (change > 0) ledColors[n - 1] = ledColors[focus];
+      count = n;
+      focus = n - 1;
+      render();
+    };
+  }
   function render() {
     selected("sensor-choices", sensor);
     selected("load-choices", mode);
-    selected("color-choices", color);
-    byId("color-choices").hidden = !hasLight();
-    byId("color-label").textContent = names[color];
-    for (let i = 0; i < 2; i++) {
-      left[i].firstElementChild.textContent = sensors[sensor][i + 1];
-      right[i].firstElementChild.textContent = modes[mode][i];
-    }
-    const connected = high !== null;
-    const output =
-      (hasLight() ? names[color] + "が点灯" : "") +
-      (mode === "both" ? "・" : "") +
-      (mode !== "light" ? "音が鳴る" : "");
-    byId("rule").textContent = pending
-      ? "反対側の端子を選択"
-      : connected
-        ? sensors[sensor][Number(high) + 1] + "と、" + output
-        : "端子をドラッグ、または順にタップ";
-    byId("apply-plan").disabled = !connected || !!pending;
-    byId("unlink").disabled = !connected && !pending;
+    renderLEDs();
     for (const end of ends) {
-      const on =
+      const row = Number(end.dataset.row);
+      end.firstElementChild.textContent =
         end.dataset.side === "left"
-          ? Number(end.dataset.row) === Number(high)
-          : end === right[0];
+          ? sensors[sensor][row + 1]
+          : modes[mode][row];
       end.setAttribute("aria-pressed", pending === end);
-      end.classList.toggle("connected", connected && on);
+      end.classList.toggle("connected", !!link?.includes(end));
       end.classList.toggle(
         "targetable",
         !!pending && pending.dataset.side !== end.dataset.side,
       );
     }
+    byId("rule").textContent = pending
+      ? "反対側の端子を選択"
+      : link
+        ? link[0].textContent + "と、" + link[1].textContent
+        : "端子をドラッグ、または順にタップ";
+    byId("apply-plan").disabled = !link || !!pending;
+    byId("unlink").disabled = !link && !pending;
     draw();
   }
-  function point(element) {
-    const r = element.querySelector("i").getBoundingClientRect(),
+  function point(end) {
+    const r = end.querySelector("i").getBoundingClientRect(),
       frame = area.getBoundingClientRect();
-    return [r.x + r.width / 2 - frame.x, r.y + r.height / 2 - frame.y];
-  }
-  function curve([x, y], [u, v]) {
-    const dx = (u - x) * 0.47;
-    return `M${x} ${y} C${x + dx} ${y},${u - dx} ${v},${u} ${v}`;
+    return [
+      r.x + r.width / 2 - frame.x - area.clientLeft,
+      r.y + r.height / 2 - frame.y - area.clientTop,
+    ];
   }
   function draw() {
-    if (!dialog.open) return;
-    let lines = "";
-    const path = (d, cls) => `<path class="${cls}" d="${d}"/>`;
-    if (high !== null) {
-      const on = curve(point(left[+high]), point(right[0]));
-      const off = curve(point(left[+!high]), point(right[1]));
-      lines =
-        path(off, "return-wire") +
-        path(on, "wire-edge") +
-        path(on, "on-wire") +
-        path(on, "pulse");
-    } else {
-      for (const end of ends) {
-        const [x, y] = point(end);
-        const len =
-          Math.min(30, area.clientWidth * 0.043) *
-          (end.dataset.side === "left" ? 1 : -1);
-        lines += path(`M${x} ${y}h${len}`, "stub");
-      }
+    if (panel.hidden) return;
+    const moving = drag?.moved;
+    const complete = !!link && !moving;
+    byId("spark").setAttribute(
+      "visibility",
+      complete && !motion.matches ? "visible" : "hidden",
+    );
+
+    const hit = byId("links").querySelector(".hit-wire");
+    if (!complete) hit.removeAttribute("d");
+    if (!link && !moving) {
+      path.removeAttribute("d");
+      return;
     }
-    if (drag?.moved) {
-      const line = curve(
-        point(drag.start),
-        drag.target ? point(drag.target) : drag.xy,
-      );
-      lines += path(line, "wire-edge") + path(line, "on-wire");
-    }
-    svg.innerHTML = lines;
+    const [x, y] = point(moving ? drag.start : link[0]);
+    const [u, v] = moving
+      ? drag.target
+        ? point(drag.target)
+        : drag.xy
+      : point(link[1]);
+    const dx = (u - x) * 0.47;
+    path.setAttribute(
+      "d",
+      `M${x} ${y} C${x + dx} ${y},${u - dx} ${v},${u} ${v}`,
+    );
+    if (complete) hit.setAttribute("d", path.getAttribute("d"));
   }
-  function connect(a, b) {
-    // A single transistor drives both loads together. One link determines its inverse.
-    const [condition, action] = a.dataset.side === "left" ? [a, b] : [b, a];
-    high = condition.dataset.row !== action.dataset.row;
+  function connect(a, b, tapped = false) {
+    link = a.dataset.side === "left" ? [a, b] : [b, a];
     pending = null;
+    render();
+    if (!motion.matches) {
+      if (tapped) {
+        const distance = path.getTotalLength();
+        const offset = a === link[0] ? distance : -distance;
+        path.animate(
+          [
+            { strokeDasharray: String(distance), strokeDashoffset: offset },
+            { strokeDasharray: String(distance), strokeDashoffset: 0 },
+          ],
+          { duration: 220, easing: "ease-out" },
+        );
+      }
+      for (const end of link)
+        end.animate([{ scale: 1 }, { scale: 1.045 }, { scale: 1 }], {
+          duration: 300,
+        });
+    }
+  }
+  function unlink() {
+    if (link && !motion.matches) {
+      for (const end of link)
+        end
+          .querySelector("i")
+          .animate([{ scale: 1.5 }, { scale: 1 }], { duration: 220 });
+    }
+    pending = null;
+    link = null;
     render();
   }
   function tap(end) {
     if (pending && pending.dataset.side !== end.dataset.side)
-      connect(pending, end);
+      connect(pending, end, true);
+    else if (!pending && link?.includes(end)) unlink();
     else {
       pending = pending === end ? null : end;
       render();
     }
   }
+  byId("links").onclick = () => {
+    if (link) unlink();
+  };
+  byId("unlink").onclick = unlink;
   function move(event) {
     if (drag?.id !== event.pointerId) return;
     const x = event.clientX,
       y = event.clientY;
-    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return;
-    const bounds = area.getBoundingClientRect();
-    const reach = Math.min(36, bounds.width * 0.065);
+    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 4) return;
+    const bounds = area.getBoundingClientRect(),
+      reach = Math.min(36, bounds.width * 0.065);
     drag.moved = true;
-    drag.xy = [x - bounds.x, y - bounds.y];
+    drag.xy = [x - bounds.x - area.clientLeft, y - bounds.y - area.clientTop];
     drag.target = ends.find((other) => {
       if (other.dataset.side === drag.start.dataset.side) return false;
       const r = other.getBoundingClientRect();
@@ -203,45 +277,34 @@ export function createPlanner(dialog, icon, apply) {
       const value = b.dataset.value;
       if (group === "color-choices") b.setAttribute("aria-label", names[value]);
       b.onclick = () => {
-        if (group === "sensor-choices") sensor = value;
+        if (group === "sensor-choices" && sensor !== value) {
+          sensor = value;
+          link = pending = null;
+        }
         if (group === "load-choices") mode = value;
-        if (group === "color-choices") color = value;
+        if (group === "color-choices") ledColors[focus] = value;
         render();
       };
     }
   }
-  byId("unlink").onclick = () => {
-    pending = null;
-    high = null;
-    render();
-  };
-  byId("dismiss").onclick = () => dialog.close();
   byId("apply-plan").onclick = () => {
-    const board = buildCircuit(
-      sensor,
-      high,
-      hasLight() ? color : null,
-      mode !== "light",
-      bank,
+    if (!link || pending) return;
+    const high = link[0].dataset.row !== link[1].dataset.row;
+    apply(
+      buildCircuit(
+        sensor,
+        high,
+        mode === "sound" ? [] : ledColors.slice(0, amount()),
+        mode !== "light",
+      ),
     );
-    dialog.close();
-    apply(board);
   };
   new ResizeObserver(draw).observe(area);
-  dialog.onclose = cancelDrag;
+  render();
   return {
-    open(board) {
-      const input = board.SENSOR2 || board.SENSOR1;
-      sensor = input || "light";
-      const led = Object.entries(board).find(([slot]) =>
-        slot.startsWith("LED"),
-      )?.[1];
-      bank = banks.find((b) => board[b.ic]);
-      mode = bank ? (led ? "both" : "sound") : "light";
-      color = led || "whiteLed";
-      high = input && (led || bank) ? !!board.SENSOR2 : null;
+    cancel() {
       pending = null;
-      dialog.showModal();
+      cancelDrag();
       render();
     },
   };
