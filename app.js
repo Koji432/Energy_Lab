@@ -1,3 +1,4 @@
+import { createWorksheet } from "./worksheet.js";
 import { animateAssembly } from "./assembly.js";
 import { createPlanner } from "./planner.js";
 import { createView } from "./scene.js";
@@ -12,6 +13,14 @@ import {
 import { createTester } from "./continuity.js";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  search: '<circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/>',
+  person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
+  print: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/>',
+  pen: '<path d="m4 15 12-12 5 5-12 12-6 1zM14 5l5 5M4 15l5 5"/>',
+  alert:
+    '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.35" stroke-width="2.4"/>',
+  spark:
+    '<path d="M10 3c1.4 6 2.6 7.6 8 9-5.4 1.3-6.6 3-8 9-1.2-6-2.7-7.7-8-9 5.3-1.4 6.8-3 8-9ZM19 2v6m-3-3h6"/>',
   board: '<rect x="2" y="5" width="20" height="14" rx="1"/>',
   gear: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2.8 2.8-1.3 2.4.9 2L24 12v3l-2.6.6-.9 2 1.3 2.4-2.8 2.8-2.4-1.3-2 .9L14 25h-4l-.6-2.6-2-.9L5 22.8 2.2 20l1.3-2.4-.9-2L0 15v-3l2.6-.6.9-2L2.2 7 5 4.2l2.4 1.3 2-.9Z" transform="translate(1 .1) scale(.9 .88)"/><circle cx="12" cy="12" r="3.6"/>',
   book: '<path d="M3 5c4-1 6 0 9 2 3-2 6-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2zM12 7v14"/>',
@@ -537,18 +546,20 @@ $("fit").onclick = () => {
 };
 const modal = $("modal");
 let boardData;
-function showEditor(editing) {
+function showPage(id) {
   if (gesture) finishDrag(null);
-  if (!editing) select(null);
-  $("planner").hidden = editing;
-  $("editor").hidden = !editing;
-  $("design").setAttribute("aria-pressed", !editing);
-  $("board-mode").setAttribute("aria-pressed", editing);
-  if (!editing) planner.cancel();
+  if (id !== "editor") select(null);
+  if (id !== "planner") planner.cancel();
+  for (const button of document.querySelectorAll(".mode button")) {
+    const page = $(button.getAttribute("aria-controls"));
+    page.hidden = page.id !== id;
+    button.setAttribute("aria-pressed", !page.hidden);
+  }
+  if (id === "planner") worksheet.showTask();
   window.scrollTo(0, 0);
 }
 function openBoard(name, board) {
-  showEditor(true);
+  showPage("editor");
   commit({ name, board: { ...board } });
   view.reset();
   viewButtons("3D");
@@ -570,8 +581,11 @@ const planner = createPlanner($("planner"), icon, async (board) => {
 });
 $("problems").onclick = () => modal.showModal();
 $("close").onclick = () => modal.close();
-$("design").onclick = () => showEditor(false);
-$("board-mode").onclick = () => showEditor(true);
+const worksheet = createWorksheet($("worksheet"), $("planner"), icon, () =>
+  showPage("planner"),
+);
+for (const button of document.querySelectorAll(".mode button"))
+  button.onclick = () => showPage(button.getAttribute("aria-controls"));
 for (const [name, board] of examples) {
   const b = btn("", () => {
     modal.close();
@@ -595,6 +609,7 @@ for (const [name, board] of examples) {
 }
 document.addEventListener("keydown", (e) => {
   if (!view || modal.open || !$("assembly").hidden) return;
+  if (!$("worksheet").hidden) return;
   if (!$("planner").hidden) {
     if (e.key === "Escape") planner.cancel();
     return;

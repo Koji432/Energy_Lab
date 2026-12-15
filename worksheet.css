@@ -1,0 +1,648 @@
+#worksheet {
+  --accent: #1466d9;
+  --ink: #102f59;
+  --pale: #f5f9ff;
+  font-size: 14px;
+}
+.ws-head,
+.ws-tools,
+.ws-head nav,
+.ws-title,
+.ws-ideas header,
+.ws-options,
+#use-idea,
+#record,
+#record label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ws-head,
+.ws-title {
+  justify-content: space-between;
+}
+.ws-head {
+  border-bottom: 1px solid #e2ebf8;
+  padding: 15px 28px;
+}
+.ws-head nav {
+  gap: 14px;
+}
+.ws-head nav i {
+  width: 44px;
+  height: 1px;
+  background: #c5d8ef;
+}
+.ws-head nav button {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: #587397;
+  font-weight: 650;
+}
+.ws-head nav button[aria-pressed="true"],
+.ws-head nav button:hover {
+  color: var(--accent);
+}
+#worksheet b,
+.ws-ideas header i {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #517098;
+  background: #ebf2fb;
+}
+#worksheet button[aria-pressed="true"] b {
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 2px 5px #186ae12b;
+}
+.ws-tools button,
+.ws-title button,
+#use-idea button,
+#draw-toggle,
+#back-ideas {
+  min-height: 34px;
+  color: #1c5bb2;
+  padding: 6px 11px;
+  gap: 6px;
+}
+.ws-tools svg,
+.ws-title svg,
+#draw-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+#worksheet button[aria-expanded="true"] {
+  background: #ebf4ff;
+  border-color: #82b4f7;
+}
+#record {
+  padding: 12px 28px;
+  gap: 16px;
+  background: var(--pale);
+  border-bottom: 1px solid #e2ebf8;
+}
+#record label {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #436286;
+}
+#record label:nth-child(-n + 2) {
+  max-width: 100px;
+}
+#record label:nth-child(3) {
+  flex: 1;
+}
+#record input {
+  height: 36px;
+}
+.ws-content {
+  padding: 22px 28px;
+}
+.ws-title h2 {
+  font-size: clamp(17px, 2vw, 21px);
+  letter-spacing: 0.01em;
+}
+.ws-content p {
+  margin: 5px 0 0;
+  color: #4b6788;
+  line-height: 1.65;
+}
+#ws-example {
+  background: #f0f6ff;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  line-height: 1.65;
+  margin-top: 16px;
+  font-size: 13px;
+}
+#ws-example strong {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+#ws-example svg {
+  color: var(--accent);
+}
+#ws-example div {
+  flex: 1;
+}
+.ws-ideas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.ws-ideas section {
+  --tint: #e4efff;
+  --color: #1965d6;
+  padding: 18px;
+  background: var(--pale);
+  border: 1px solid #dae8fb;
+  border-radius: 14px;
+}
+.ws-ideas section + section {
+  --tint: #def3ff;
+  --color: #0877ac;
+  background: #f4fbff;
+  border-color: #d2eaf8;
+}
+.ws-ideas header {
+  gap: 12px;
+  margin-bottom: 19px;
+}
+#worksheet .ws-ideas header i {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--color);
+}
+.ws-ideas header svg {
+  width: 24px;
+  height: 24px;
+}
+.ws-ideas h3 {
+  font-size: 17px;
+  color: var(--color);
+  margin: 0;
+}
+.ws-ideas p {
+  font-size: 13px;
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.ws-ideas label {
+  font-weight: 650;
+  display: block;
+}
+#worksheet :is(textarea, input:not([type="checkbox"])) {
+  box-sizing: border-box;
+  color: #142f53;
+  border: 1px solid #cdddf0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  background: white;
+  padding: 9px 12px;
+  border-radius: 9px;
+  width: 100%;
+  min-width: 0;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+#worksheet textarea {
+  display: block;
+  min-height: 64px;
+  resize: vertical;
+}
+.ws-ideas textarea {
+  height: 84px;
+  margin-top: 8px;
+}
+#worksheet :is(textarea, input):focus-visible,
+.ws-options input:focus-visible + span {
+  border-color: #2a79eb;
+  outline: none;
+  box-shadow: 0 0 0 3px #2587ff23;
+}
+#worksheet ::placeholder {
+  color: #7187a2;
+  opacity: 1;
+}
+.ws-flow {
+  display: flex;
+  justify-content: center;
+  height: 31px;
+  align-items: center;
+  color: var(--color);
+}
+.ws-flow svg {
+  transform: rotate(90deg);
+}
+#worksheet .plan-foot {
+  flex-direction: row;
+}
+.ws-warning {
+  font-size: 12px;
+  color: #617b9c;
+}
+#worksheet .primary {
+  padding: 0 19px;
+  height: 44px;
+  font-size: 14px;
+  border-radius: 10px;
+  background: #1466d9;
+  border: 0;
+}
+#worksheet .primary:hover {
+  background: #1050bc;
+}
+#back-ideas svg {
+  transform: rotate(180deg);
+  width: 15px;
+}
+#task .ws-content {
+  padding-bottom: 10px;
+}
+#task h2 {
+  margin-bottom: 10px;
+}
+.ws-row {
+  border: 0;
+  margin: 0;
+  padding: 13px 0;
+  display: grid;
+  grid-template-columns: 194px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ws-row + .ws-row {
+  border-top: 1px solid #e5edf8;
+}
+.ws-row > label,
+.ws-row > span {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+}
+#worksheet .ws-row b {
+  background: #e8f2ff;
+  color: var(--accent);
+  width: 23px;
+  height: 23px;
+}
+.ws-row textarea,
+#drawing {
+  grid-column: 2;
+}
+#use-idea,
+#draw-toggle {
+  justify-self: start;
+  grid-column: 2;
+}
+#use-idea button {
+  font-size: 12px;
+  min-height: 30px;
+}
+.ws-options {
+  flex-wrap: wrap;
+  gap: 7px;
+  grid-column: 2;
+}
+.ws-options label {
+  position: relative;
+  cursor: pointer;
+}
+.ws-options input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ws-options span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-weight: 550;
+  border: 1px solid #d3e1f2;
+  color: #345375;
+}
+.ws-options span::before {
+  content: "";
+  border: 1px solid #acc3df;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.ws-options :checked + span {
+  border-color: #2979ed;
+  background: #eff6ff;
+  color: #115dc8;
+}
+.ws-options :checked + span::before {
+  background: #1466d9
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
+    center/cover;
+  border-color: #1466d9;
+}
+#drawing .ws-tools {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+#sketch,
+#my-task > div > svg,
+#worksheet-print svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720/280;
+  border: 1px solid #d3e1f2;
+  border-radius: 10px;
+  stroke: #1057b9;
+  stroke-width: 3.5;
+  background: radial-gradient(#bdd5f6 0.9px, transparent 1px) center / 16px 16px;
+}
+#sketch {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+#my-task {
+  margin: 18px 28px 0;
+  padding: 11px 14px;
+  background: #f3f8ff;
+  color: #214677;
+  border-radius: 10px;
+  font-size: 14px;
+}
+#my-task summary {
+  font-weight: 650;
+  color: #1560c7;
+}
+#my-task > div {
+  margin-top: 10px;
+}
+#my-task > div > div,
+#worksheet-print > div {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 4px 0;
+  line-height: 1.6;
+}
+#my-task svg {
+  max-width: 480px;
+  background-color: white;
+  margin: 10px auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ideas:not([hidden]),
+  #task:not([hidden]),
+  #ws-example:not([hidden]),
+  #record:not([hidden]),
+  #drawing:not([hidden]) {
+    animation: page-in 0.22s ease-out;
+  }
+}
+@media (max-width: 800px) {
+  .ws-ideas header {
+    min-height: 60px;
+  }
+  .ws-head,
+  .ws-content,
+  #record {
+    padding-inline: 18px;
+  }
+  .ws-row {
+    grid-template-columns: 174px 1fr;
+  }
+  .ws-ideas {
+    gap: 12px;
+  }
+  .ws-ideas section {
+    padding: 14px;
+  }
+  .ws-head nav i {
+    width: 22px;
+  }
+}
+@media (max-width: 620px) {
+  .mode button,
+  #problems {
+    font-size: 12px;
+    padding-inline: 6px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .mode svg,
+  #problems svg {
+    width: 14px;
+    height: 14px;
+  }
+  .page-head {
+    gap: 5px;
+  }
+  .ws-head,
+  .ws-content,
+  #record {
+    padding: 14px;
+  }
+  .ws-head nav,
+  .ws-tools {
+    gap: 6px;
+  }
+  .ws-head nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .ws-head nav i {
+    width: 12px;
+  }
+  #worksheet b {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  #record-toggle span {
+    display: none;
+  }
+  #record {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #record label:nth-child(-n + 2) {
+    max-width: none;
+  }
+  #record label:nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  #record label {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+  }
+  #worksheet :is(textarea, input:not([type="checkbox"])) {
+    font-size: 16px;
+    padding: 8px 9px;
+  }
+  #worksheet ::placeholder {
+    font-size: 13px;
+  }
+  .ws-tools button,
+  .ws-title button {
+    padding: 6px 8px;
+  }
+  .ws-ideas {
+    grid-template-columns: 1fr;
+    margin-top: 14px;
+  }
+  .ws-ideas header {
+    min-height: 0;
+    margin-bottom: 14px;
+  }
+  .ws-content p {
+    font-size: 13px;
+  }
+  .ws-ideas textarea {
+    height: 73px;
+  }
+  .ws-flow {
+    height: 24px;
+  }
+  #ws-example {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  #ws-example svg {
+    transform: rotate(90deg);
+    align-self: center;
+  }
+  .ws-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 11px;
+  }
+  .ws-row .ws-options {
+    width: 100%;
+  }
+  #drawing {
+    width: 100%;
+  }
+  .ws-options span {
+    padding: 9px 10px;
+  }
+  .ws-options {
+    gap: 6px;
+  }
+  #worksheet .primary {
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  #worksheet #ideas .plan-foot {
+    flex-direction: column-reverse;
+  }
+  #next-task {
+    width: 100%;
+  }
+  #my-task {
+    margin: 14px 14px 0;
+  }
+  #my-task > div > div {
+    display: block;
+  }
+  #my-task strong {
+    display: block;
+  }
+  #sketch {
+    stroke-width: 5;
+  }
+}
+@media (max-width: 455px) {
+  .mode button {
+    padding-inline: 7px;
+  }
+  .mode button i,
+  #problems i {
+    display: none;
+  }
+  .ws-head nav i {
+    display: none;
+  }
+  .ws-head nav button {
+    font-size: 12px;
+  }
+  .ws-head .ws-tools button {
+    width: 32px;
+    padding: 0;
+  }
+  .ws-head {
+    gap: 5px;
+  }
+}
+@media (max-width: 365px) {
+  #worksheet .ws-head nav b {
+    display: none;
+  }
+  .mode button,
+  #problems {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .ws-title h2 {
+    font-size: 15px;
+  }
+  .ws-title button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .ws-title button svg {
+    display: none;
+  }
+}
+#worksheet-print {
+  display: none;
+}
+@media print {
+  body:has(#worksheet:not([hidden])) > :not(#worksheet-print) {
+    display: none !important;
+  }
+  #worksheet-print:not(:empty) {
+    display: block;
+    background: white;
+    color: #102f59;
+    font-size: 10pt;
+  }
+  #worksheet-print h1 {
+    font-size: 17pt;
+    margin: 0 0 3mm;
+  }
+  #worksheet-print h2 {
+    font-size: 12pt;
+    margin: 5mm 0 2mm;
+    break-after: avoid;
+  }
+  #worksheet-print > div {
+    border-top: 1px solid #bbcee3;
+    min-height: 10mm;
+    padding: 2mm;
+    break-inside: avoid;
+  }
+  #worksheet-print svg {
+    width: 130mm;
+    margin: 3mm auto;
+    break-inside: avoid;
+  }
+  #worksheet-print p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  :root,
+  body {
+    background: white;
+  }
+}

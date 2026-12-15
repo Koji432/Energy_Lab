@@ -59,6 +59,7 @@
   }
 }
 #planner,
+#worksheet,
 .page-head {
   max-width: 948px;
   margin-inline: auto;
@@ -84,7 +85,8 @@
   padding: 9px 14px;
   color: var(--blue);
 }
-#planner {
+#planner,
+#worksheet {
   background: white;
   color: #102f59;
   border-radius: 19px;
@@ -590,6 +592,7 @@ img[src*="/lead.png"] {
   transform-origin: left;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #worksheet:not([hidden]),
   #planner:not([hidden]),
   #editor:not([hidden]) {
     animation: page-in 0.32s ease-out;

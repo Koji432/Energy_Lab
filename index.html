@@ -10,12 +10,14 @@
     <link rel="icon" type="image/png" href="./assets/board-icon.png" />
     <link rel="apple-touch-icon" href="./assets/board-icon.png" />
     <link rel="stylesheet" href="./style.css?v=9" />
-    <link rel="stylesheet" href="./planner.css?v=9" />
+    <link rel="stylesheet" href="./planner.css?v=10" />
+    <link rel="stylesheet" href="./worksheet.css?v=10" />
     <script type="importmap">
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
           "./assembly.js": "./assembly.js?v=9",
+          "./worksheet.js": "./worksheet.js?v=10",
           "./planner.js": "./planner.js?v=9",
           "./scene.js": "./scene.js?v=9",
           "./models.js": "./models.js?v=9",
@@ -43,7 +45,10 @@
     <main inert>
       <div class="page-head">
         <nav class="mode" aria-label="設計画面">
-          <button id="design" aria-controls="planner" aria-pressed="true">
+          <button id="setting" aria-controls="worksheet" aria-pressed="true">
+            <i data-icon="search"></i>問題設定
+          </button>
+          <button id="design" aria-controls="planner" aria-pressed="false">
             <i data-icon="gear"></i>問題解決の設計
           </button>
           <button id="board-mode" aria-controls="editor" aria-pressed="false">
@@ -54,7 +59,8 @@
           <i data-icon="book"></i>回路例
         </button>
       </div>
-      <section id="planner" aria-label="問題解決の設計"></section>
+      <section id="worksheet" aria-label="問題設定"></section>
+      <section id="planner" hidden aria-label="問題解決の設計"></section>
       <div class="layout" id="editor" hidden>
         <section class="workbench" aria-label="基板ワークスペース">
           <div class="panel-head">
@@ -156,7 +162,7 @@
           Promise.all([import("./assembly.js"), data]).then(
             ([animation, layout]) => animation.animateStartup(intro, layout),
           ),
-          Promise.all([import("./app.js?v=9"), data]).then(([app, layout]) =>
+          Promise.all([import("./app.js?v=10"), data]).then(([app, layout]) =>
             app.initialize(layout),
           ),
         ]);
