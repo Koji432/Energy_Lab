@@ -7,6 +7,7 @@ import {
   parts,
   names,
   examples,
+  activeStimulus,
   available,
   removePart,
 } from "./circuit.js";
@@ -497,7 +498,7 @@ $("run").onclick = () => {
   }
   // Begin with the sensor condition that enables the transistor so a sound
   // design can be traced all the way through its load when first tested.
-  startTest(!!doc.board.SENSOR2);
+  startTest(activeStimulus(doc.board));
 };
 function changeStimulus(value) {
   if (!sim || !traced || !inspection.sensor || stimulus === value) return;
@@ -567,7 +568,7 @@ const planner = createPlanner($("planner"), icon, async (board) => {
   if (main.inert) return;
   main.inert = true;
   try {
-    const result = testBoard(board, !!board.SENSOR2);
+    const result = testBoard(board, activeStimulus(board));
     await animateAssembly($("assembly"), boardData, board, result.routes);
     openBoard("My基板", board);
   } finally {

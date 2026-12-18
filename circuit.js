@@ -50,16 +50,25 @@ export const sensors = {
   lead: ["接触センサ", "リード線が離れる", "リード線が触れる"],
 };
 export const ledLimit = (music) => (music ? 3 : 5);
+// The kit's tilt switch is closed when level and opens when tilted.
+export function sensorConducts(sensor, stimulus) {
+  return sensor === "tilt" ? !stimulus : stimulus;
+}
+export function activeStimulus(board) {
+  const sensor = board.SENSOR2 || board.SENSOR1;
+  return sensorConducts(sensor, true) === !!board.SENSOR2;
+}
 export function buildCircuit(sensor, high, leds, music, bank) {
   const colors = Array.isArray(leds) ? leds : leds ? [leds] : [];
   if (colors.length > ledLimit(music))
     throw new RangeError("LED capacity exceeded");
   // Each LED needs its own track and resistor. Reserve the next pair for audio.
   bank ??= banks[Math.max(0, colors.length - 1)];
+  const upper = sensorConducts(sensor, high);
   const board = {
     ...common,
-    [high ? "SENSOR2" : "SENSOR1"]: sensor,
-    [high ? "VR1" : "VR2"]: "trimmer",
+    [upper ? "SENSOR2" : "SENSOR1"]: sensor,
+    [upper ? "VR1" : "VR2"]: "trimmer",
   };
   colors.forEach((color, i) => {
     board["R" + (i + 3)] = "resistor";

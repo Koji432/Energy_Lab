@@ -25,8 +25,8 @@
           "./hand.js": "./hand.js?v=9",
           "./sensors.js": "./sensors.js?v=9",
           "./flow.js": "./flow.js?v=9",
-          "./continuity.js": "./continuity.js?v=9",
-          "./circuit.js": "./circuit.js?v=9"
+          "./continuity.js": "./continuity.js?v=13",
+          "./circuit.js": "./circuit.js?v=13"
         }
       }
     </script>
@@ -163,7 +163,7 @@
           Promise.all([import("./assembly.js"), data]).then(
             ([animation, layout]) => animation.animateStartup(intro, layout),
           ),
-          Promise.all([import("./app.js?v=12"), data]).then(([app, layout]) =>
+          Promise.all([import("./app.js?v=13"), data]).then(([app, layout]) =>
             app.initialize(layout),
           ),
         ]);

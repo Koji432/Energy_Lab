@@ -1,6 +1,6 @@
 // A wire joins physical pads on copper; a component must conduct before
 // traversal can continue onto the next copper net.
-import { parts, names, pads, banks } from "./circuit.js";
+import { parts, names, pads, banks, sensorConducts } from "./circuit.js";
 
 export function createTester(pins) {
   const coordinates = new Map(),
@@ -82,7 +82,8 @@ export function createTester(pins) {
     const upper = !!board.SENSOR2 || (!board.SENSOR1 && !!board.VR1);
     const sensorSlot = upper ? "SENSOR2" : "SENSOR1",
       sensor = board[sensorSlot];
-    const on = upper ? stimulus : !stimulus;
+    const conducting = sensorConducts(sensor, stimulus);
+    const on = upper === conducting;
     const traces = [];
     function walk(steps, { stop, reason, keep = true } = {}) {
       let cursor = "E1:0";
@@ -195,7 +196,7 @@ export function createTester(pins) {
       return walk([["R3", 0, 1]], { stop: "R3", reason: "負荷の枝を配置" });
     // In the sensor's OFF condition the transistor opens the load branch.
     // A resistance divider still conducts through CdS, or a closed contact.
-    if (!on && (sensor === "light" || stimulus)) walk(divider);
+    if (!on && (sensor === "light" || conducting)) walk(divider);
     return { routes: traces, loads, on, sensor };
   };
 }
